@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: #0C0C0C;
+    color: #D7E2EA;
+    font-family: 'Kanit', sans-serif;
+    overflow-x: clip;
+  }
+
+  body,
+  #root {
+    background-color: #0C0C0C;
+    font-family: 'Kanit', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+}
+
+.hero-heading {
+  background: linear-gradient(180deg, #646973 0%, #BBCCD7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Hero floating portrait matching original demo */
+.hero-portrait-wrap {
+  position: relative;
+  z-index: 10;
+  width: min(76vw, 40vh, 330px);
+  touch-action: pan-y;
+}
+@media (min-width: 640px) {
+  .hero-portrait-wrap {
+    width: min(68vw, 46vh, 420px);
+  }
+}
+@media (min-width: 768px) {
+  .hero-portrait-wrap {
+    width: min(56vw, 48vh, 480px);
+  }
+}
+@media (min-width: 1024px) {
+  .hero-portrait-wrap {
+    width: clamp(220px, 46vh, 560px);
+  }
+}
+.hero-portrait-inner {
+  position: relative;
+  transition: transform 0.6s ease-in-out;
+  will-change: transform;
+}
+.hero-portrait-inner img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  mix-blend-mode: lighten;
+}
+#faceGl {
+  position: absolute;
+  left: -35%;
+  top: -35%;
+  width: 170%;
+  height: 170%;
+  pointer-events: none;
+}
