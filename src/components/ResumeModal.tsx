@@ -297,7 +297,7 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
                         Professional Experience — Tarkik Tech
                       </h3>
                       <span className="text-xs text-[#D7E2EA]/60">
-                        July 2024 – 15 Oct 2026
+                        July 2024 – 30 Nov 2026
                       </span>
                     </div>
                     <ul className="space-y-1.5 text-[#D7E2EA]/85 mb-4">
@@ -337,7 +337,7 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
 
                       <div className="rounded-2xl bg-[#141414] border border-[#D7E2EA]/15 p-4">
                         <p className="text-xs uppercase tracking-widest text-[#D7E2EA]/60 mb-1">
-                          Feb 2025 – Oct 2026
+                          Feb 2025 – Nov 2026
                         </p>
                         <h4 className="font-semibold uppercase text-[#D7E2EA] mb-2">
                           Design 11/23 Festival Poster Design App

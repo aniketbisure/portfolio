@@ -87,7 +87,7 @@ export const PROJECTS: ProjectItem[] = [
     number: '02',
     name: 'Design 11/23 Festival Poster Design App',
     category: 'Tarkik Tech',
-    timeline: 'Feb 2025 – Oct 2026',
+    timeline: 'Feb 2025 – Nov 2026',
     techStack: ['React Native', 'Node.js', 'MySQL', 'AWS S3'],
     metricBadge: 'Canvas Studio · AWS S3 · Social Export',
     architectureSummary:

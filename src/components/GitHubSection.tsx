@@ -44,6 +44,19 @@ const CURATED_DESCRIPTIONS: Record<string, string> = {
     'TypeScript full-stack engineering assessment focused on clean API and UI state.',
 };
 
+function toSafeExternalUrl(rawUrl: string | null | undefined): string | null {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function GitHubSection() {
   const [repos, setRepos] = useState<GitHubRepo[]>([]);
   const [profile, setProfile] = useState<GitHubUser | null>(null);
@@ -66,22 +79,40 @@ export function GitHubSection() {
           throw new Error('GitHub API request failed');
         }
 
-        const userData = (await userRes.json()) as GitHubUser;
-        const repoData = (await reposRes.json()) as GitHubRepo[];
+        const userData = (await userRes.json()) as Partial<GitHubUser>;
+        const rawRepos = await reposRes.json();
+        const repoData: GitHubRepo[] = Array.isArray(rawRepos) ? rawRepos : [];
 
         if (!cancelled) {
-          setProfile(userData);
+          if (
+            typeof userData?.public_repos === 'number' &&
+            typeof userData?.followers === 'number'
+          ) {
+            setProfile({
+              public_repos: userData.public_repos,
+              followers: userData.followers,
+              html_url:
+                toSafeExternalUrl(userData.html_url) ??
+                'https://github.com/aniketbisure',
+            });
+          }
 
           const filtered = repoData
-            .filter((r) => !r.fork && !EXCLUDED_REPOS.has(r.name.toLowerCase()))
+            .filter(
+              (r) =>
+                r &&
+                typeof r.name === 'string' &&
+                !r.fork &&
+                !EXCLUDED_REPOS.has(r.name.toLowerCase())
+            )
             .sort((a, b) => {
-              const aLive = a.homepage ? 1 : 0;
-              const bLive = b.homepage ? 1 : 0;
+              const aLive = toSafeExternalUrl(a.homepage) ? 1 : 0;
+              const bLive = toSafeExternalUrl(b.homepage) ? 1 : 0;
               if (aLive !== bLive) return bLive - aLive;
               const aTs = a.language === 'TypeScript' ? 1 : 0;
               const bTs = b.language === 'TypeScript' ? 1 : 0;
               if (aTs !== bTs) return bTs - aTs;
-              return b.stargazers_count - a.stargazers_count;
+              return (b.stargazers_count || 0) - (a.stargazers_count || 0);
             })
             .slice(0, 6);
 
@@ -200,9 +231,10 @@ export function GitHubSection() {
                 (repo.description && repo.description.trim() !== repo.name
                   ? repo.description
                   : `${repo.language || 'Full-stack'} project repository by Aniket Bisure.`);
-              const hasLiveDemo = Boolean(
-                repo.homepage && repo.homepage.startsWith('http')
-              );
+              const safeRepoUrl =
+                toSafeExternalUrl(repo.html_url) ??
+                'https://github.com/aniketbisure';
+              const safeLiveUrl = toSafeExternalUrl(repo.homepage);
 
               return (
                 <FadeIn key={repo.id} delay={idx * 0.06} y={20} className="min-w-0">
@@ -210,7 +242,7 @@ export function GitHubSection() {
                     <div className="min-w-0">
                       <div className="flex items-start justify-between gap-3 mb-2 min-w-0">
                         <a
-                          href={repo.html_url}
+                          href={safeRepoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-base sm:text-lg font-semibold text-[#D7E2EA] hover:text-white truncate min-w-0"
@@ -242,9 +274,9 @@ export function GitHubSection() {
                       </div>
 
                       <div className="flex items-center gap-3 shrink-0 uppercase tracking-wider font-medium">
-                        {hasLiveDemo && repo.homepage && (
+                        {safeLiveUrl && (
                           <a
-                            href={repo.homepage}
+                            href={safeLiveUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => playTap()}
@@ -255,7 +287,7 @@ export function GitHubSection() {
                           </a>
                         )}
                         <a
-                          href={repo.html_url}
+                          href={safeRepoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => playTap()}

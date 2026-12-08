@@ -72,7 +72,7 @@ export function AboutSection({
         >
           <div>
             <p className="text-xs uppercase tracking-widest text-[#D7E2EA]/55 mb-1">
-              Experience · Jul 2024 – 15 Oct 2026
+              Experience · Jul 2024 – 30 Nov 2026
             </p>
             <p className="text-base sm:text-lg font-medium uppercase text-[#D7E2EA]">
               Tarkik Tech — Full Stack Developer

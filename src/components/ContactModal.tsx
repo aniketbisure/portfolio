@@ -26,6 +26,38 @@ const INQUIRY_TOPICS = [
 
 const STORAGE_KEY = 'aniket_portfolio_last_inquiry';
 
+function parseSavedInquiry(raw: string): SavedInquiry | null {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const obj = parsed as Record<string, unknown>;
+    if (
+      typeof obj.name !== 'string' ||
+      typeof obj.email !== 'string' ||
+      !obj.name.trim() ||
+      !obj.email.trim()
+    ) {
+      return null;
+    }
+    const topics = Array.isArray(obj.topics)
+      ? obj.topics
+          .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+          .slice(0, 10)
+          .map((item) => item.slice(0, 60))
+      : ['General Inquiry'];
+
+    return {
+      name: obj.name.trim().slice(0, 120),
+      email: obj.email.trim().slice(0, 160),
+      topics: topics.length ? topics : ['General Inquiry'],
+      brief: typeof obj.brief === 'string' ? obj.brief.trim().slice(0, 2000) : '',
+      sentAt: typeof obj.sentAt === 'string' ? obj.sentAt.slice(0, 20) : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function ContactModal({ open, onClose }: ContactModalProps) {
   const [selectedTopics, setSelectedTopics] = useState<string[]>(['Full-Stack Role']);
   const [name, setName] = useState('');
@@ -40,9 +72,11 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as SavedInquiry;
-        if (parsed?.name && parsed?.email) {
+        const parsed = parseSavedInquiry(raw);
+        if (parsed) {
           setSubmitted(parsed);
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
         }
       }
     } catch {
@@ -69,12 +103,15 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) return;
+    const cleanName = name.trim().slice(0, 120);
+    const cleanEmail = email.trim().slice(0, 160);
+    const cleanBrief = brief.trim().slice(0, 2000);
+    if (!cleanName || !cleanEmail) return;
     const payload: SavedInquiry = {
-      name: name.trim(),
-      email: email.trim(),
-      topics: selectedTopics.length ? selectedTopics : ['General Inquiry'],
-      brief: brief.trim(),
+      name: cleanName,
+      email: cleanEmail,
+      topics: selectedTopics.length ? selectedTopics.slice(0, 10) : ['General Inquiry'],
+      brief: cleanBrief,
       sentAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
     setSubmitted(payload);
@@ -331,6 +368,7 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
                     <input
                       type="text"
                       required
+                      maxLength={120}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Your name"
@@ -345,6 +383,7 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
                     <input
                       type="email"
                       required
+                      maxLength={160}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@company.com"
@@ -359,6 +398,7 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
                   </span>
                   <textarea
                     rows={3}
+                    maxLength={2000}
                     value={brief}
                     onChange={(e) => setBrief(e.target.value)}
                     placeholder="Share role details, project scope, or interview availability..."
