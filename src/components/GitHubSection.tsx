@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, GitFork, Github, Globe, Star } from 'lucide-react';
 import { FadeIn } from './FadeIn';
 import { playTap } from '../utils/soundEngine';
@@ -57,11 +57,20 @@ function toSafeExternalUrl(rawUrl: string | null | undefined): string | null {
   }
 }
 
+const LANGUAGE_COLORS: Record<string, string> = {
+  TypeScript: '#7DD3FC',
+  JavaScript: '#F5B841',
+  SCSS: '#F472B6',
+  HTML: '#FB923C',
+  CSS: '#A78BFA',
+};
+
 export function GitHubSection() {
   const [repos, setRepos] = useState<GitHubRepo[]>([]);
   const [profile, setProfile] = useState<GitHubUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [filterMode, setFilterMode] = useState<'all' | 'live'>('all');
 
   useEffect(() => {
     let cancelled = false;
@@ -144,6 +153,31 @@ export function GitHubSection() {
     }
   };
 
+  const languageStats = useMemo(() => {
+    const counts = new Map<string, number>();
+    let total = 0;
+    for (const repo of repos) {
+      if (!repo.language) continue;
+      counts.set(repo.language, (counts.get(repo.language) ?? 0) + 1);
+      total += 1;
+    }
+    if (!total) return [];
+    return Array.from(counts.entries())
+      .map(([lang, count]) => ({
+        lang,
+        pct: Math.round((count / total) * 100),
+        color: LANGUAGE_COLORS[lang] ?? '#BBCCD7',
+      }))
+      .sort((a, b) => b.pct - a.pct);
+  }, [repos]);
+
+  const visibleRepos = useMemo(() => {
+    if (filterMode === 'live') {
+      return repos.filter((r) => Boolean(toSafeExternalUrl(r.homepage)));
+    }
+    return repos;
+  }, [filterMode, repos]);
+
   return (
     <section
       id="github"
@@ -191,6 +225,71 @@ export function GitHubSection() {
           </div>
         </FadeIn>
 
+        {!loading && !error && repos.length > 0 && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            {languageStats.length > 0 && (
+              <div className="flex-1 max-w-md space-y-2">
+                <div className="h-1.5 w-full rounded-full bg-[#181818] overflow-hidden flex">
+                  {languageStats.map((item) => (
+                    <div
+                      key={item.lang}
+                      style={{
+                        width: `${item.pct}%`,
+                        backgroundColor: item.color,
+                      }}
+                      title={`${item.lang} ${item.pct}%`}
+                    />
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] uppercase tracking-wider text-[#D7E2EA]/65 tabular-nums">
+                  {languageStats.map((item) => (
+                    <span key={item.lang} className="inline-flex items-center gap-1.5">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span>
+                        {item.lang} · {item.pct}%
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#121212] border border-[#D7E2EA]/15 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  playTap();
+                  setFilterMode('all');
+                }}
+                className={`px-3.5 py-1.5 rounded-full text-[11px] uppercase tracking-wider font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  filterMode === 'all'
+                    ? 'bg-[#D7E2EA] text-[#0C0C0C]'
+                    : 'text-[#D7E2EA]/65 hover:text-white'
+                }`}
+              >
+                All Highlighted ({repos.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playTap();
+                  setFilterMode('live');
+                }}
+                className={`px-3.5 py-1.5 rounded-full text-[11px] uppercase tracking-wider font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  filterMode === 'live'
+                    ? 'bg-[#D7E2EA] text-[#0C0C0C]'
+                    : 'text-[#D7E2EA]/65 hover:text-white'
+                }`}
+              >
+                Live Deployments
+              </button>
+            </div>
+          </div>
+        )}
+
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 4 }).map((_, idx) => (
@@ -223,9 +322,13 @@ export function GitHubSection() {
               Open GitHub <ExternalLink className="w-3.5 h-3.5" />
             </a>
           </div>
+        ) : visibleRepos.length === 0 ? (
+          <div className="rounded-[22px] sm:rounded-[28px] border border-[#D7E2EA]/15 bg-[#121212] p-6 text-center text-sm text-[#D7E2EA]/65">
+            No live-hosted repositories matched this filter. Switch back to All Highlighted to view all repositories.
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {repos.map((repo, idx) => {
+            {visibleRepos.map((repo, idx) => {
               const summary =
                 CURATED_DESCRIPTIONS[repo.name] ??
                 (repo.description && repo.description.trim() !== repo.name

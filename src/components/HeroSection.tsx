@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Github, Linkedin, Volume2, VolumeX } from 'lucide-react';
+import { Github, Linkedin, Search, Volume2, VolumeX } from 'lucide-react';
 import { ContactButton } from './ContactButton';
 import { FadeIn } from './FadeIn';
 import { Magnet } from './Magnet';
@@ -19,9 +19,14 @@ import {
 interface HeroSectionProps {
   onOpenContact: () => void;
   onOpenResume: () => void;
+  onOpenCommand: () => void;
 }
 
-export function HeroSection({ onOpenContact, onOpenResume }: HeroSectionProps) {
+export function HeroSection({
+  onOpenContact,
+  onOpenResume,
+  onOpenCommand,
+}: HeroSectionProps) {
   const [muted, setMuted] = useState<boolean>(() => isSoundMuted());
 
   useEffect(() => {
@@ -201,39 +206,58 @@ export function HeroSection({ onOpenContact, onOpenResume }: HeroSectionProps) {
         <FadeIn
           delay={0.35}
           y={20}
-          className="flex flex-col items-center sm:flex-row sm:items-end gap-3 sm:gap-5"
+          className="flex flex-col items-center sm:items-start gap-2.5"
         >
-          <p
-            className="text-[#D7E2EA] font-light uppercase tracking-wide leading-snug max-w-[290px] sm:max-w-[260px] md:max-w-[340px]"
-            style={{ fontSize: 'clamp(0.75rem, 1.35vw, 1.35rem)' }}
-          >
-            a full stack developer with 2.4 years building scalable mern &amp; multi-tenant saas apps
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#BBCCD7]/85">
+            Open to Full-Stack Roles · Mumbai &amp; Remote
           </p>
 
-          {/* Minimalist Social Icon Dock */}
-          <div className="flex items-center gap-2 shrink-0">
-            <a
-              href="https://github.com/aniketbisure"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => playTap()}
-              aria-label="Aniket Bisure on GitHub"
-              title="GitHub"
-              className="w-9 h-9 rounded-full border border-[#D7E2EA]/20 bg-[#121212]/75 flex items-center justify-center text-[#D7E2EA]/75 hover:text-white hover:border-[#D7E2EA]/55 transition-colors"
+          <div className="flex flex-col items-center sm:flex-row sm:items-end gap-3 sm:gap-5">
+            <p
+              className="text-[#D7E2EA] font-light uppercase tracking-wide leading-snug max-w-[290px] sm:max-w-[260px] md:max-w-[340px]"
+              style={{ fontSize: 'clamp(0.75rem, 1.35vw, 1.35rem)' }}
             >
-              <Github className="w-4 h-4" />
-            </a>
-            <a
-              href="https://www.linkedin.com/in/aniketbisure/"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => playTap()}
-              aria-label="Aniket Bisure on LinkedIn"
-              title="LinkedIn"
-              className="w-9 h-9 rounded-full border border-[#D7E2EA]/20 bg-[#121212]/75 flex items-center justify-center text-[#D7E2EA]/75 hover:text-white hover:border-[#D7E2EA]/55 transition-colors"
-            >
-              <Linkedin className="w-4 h-4" />
-            </a>
+              a full stack developer with 2.4 years building scalable mern &amp; multi-tenant saas apps
+            </p>
+
+            {/* Minimalist Social & Quick Command Dock */}
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href="https://github.com/aniketbisure"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => playTap()}
+                aria-label="Aniket Bisure on GitHub"
+                title="GitHub"
+                className="w-9 h-9 rounded-full border border-[#D7E2EA]/20 bg-[#121212]/75 flex items-center justify-center text-[#D7E2EA]/75 hover:text-white hover:border-[#D7E2EA]/55 transition-colors"
+              >
+                <Github className="w-4 h-4" />
+              </a>
+              <a
+                href="https://www.linkedin.com/in/aniketbisure/"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => playTap()}
+                aria-label="Aniket Bisure on LinkedIn"
+                title="LinkedIn"
+                className="w-9 h-9 rounded-full border border-[#D7E2EA]/20 bg-[#121212]/75 flex items-center justify-center text-[#D7E2EA]/75 hover:text-white hover:border-[#D7E2EA]/55 transition-colors"
+              >
+                <Linkedin className="w-4 h-4" />
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  playTap();
+                  onOpenCommand();
+                }}
+                aria-label="Open quick command palette (Ctrl+K)"
+                title="Quick Jump (⌘K)"
+                className="h-9 px-3 rounded-full border border-[#D7E2EA]/20 bg-[#121212]/75 inline-flex items-center gap-1.5 text-[11px] font-mono text-[#D7E2EA]/75 hover:text-white hover:border-[#D7E2EA]/55 transition-colors cursor-pointer"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">⌘K</span>
+              </button>
+            </div>
           </div>
         </FadeIn>
 

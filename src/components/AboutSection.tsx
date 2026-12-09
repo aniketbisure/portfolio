@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { AnimatedText } from './AnimatedText';
 import { ContactButton } from './ContactButton';
@@ -14,11 +15,70 @@ const ABOUT_COPY =
   'Full Stack Developer with 2.4 years of production experience across the MERN stack, Next.js, Node.js, and MySQL/MongoDB. At Tarkik Tech, I architected and shipped 20+ backend APIs for an Election Management SaaS serving paying external clients—focused on owning features end-to-end and shipping at scale.';
 
 const IMPACT_METRICS = [
-  { value: '2.4 Yrs', label: 'Production Experience' },
-  { value: '20+', label: 'Shipped REST APIs' },
-  { value: '500+', label: 'Active SaaS Users' },
-  { value: '5+', label: 'Client Tenants' },
+  { target: 2.4, decimals: 1, suffix: ' Yrs', label: 'Production Experience' },
+  { target: 20, decimals: 0, suffix: '+', label: 'Shipped REST APIs' },
+  { target: 500, decimals: 0, suffix: '+', label: 'Active SaaS Users' },
+  { target: 5, decimals: 0, suffix: '+', label: 'Client Tenants' },
 ];
+
+function AnimatedMetric({
+  target,
+  decimals,
+  suffix,
+}: {
+  target: number;
+  decimals: number;
+  suffix: string;
+}) {
+  const [display, setDisplay] = useState<string>(() =>
+    `${target.toFixed(decimals)}${suffix}`
+  );
+  const elRef = useRef<HTMLSpanElement | null>(null);
+  const animatedRef = useRef(false);
+
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting || animatedRef.current) return;
+        animatedRef.current = true;
+        const duration = 900;
+        const start = performance.now();
+
+        const tick = (now: number) => {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const current = target * eased;
+          setDisplay(`${current.toFixed(decimals)}${suffix}`);
+          if (progress < 1) {
+            requestAnimationFrame(tick);
+          } else {
+            setDisplay(`${target.toFixed(decimals)}${suffix}`);
+          }
+        };
+
+        requestAnimationFrame(tick);
+        observer.disconnect();
+      },
+      { threshold: 0.35 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [decimals, suffix, target]);
+
+  return (
+    <span
+      ref={elRef}
+      className="text-2xl sm:text-3xl font-black text-[#D7E2EA] tabular-nums"
+    >
+      {display}
+    </span>
+  );
+}
 
 export function AboutSection({
   onOpenContact,
@@ -54,9 +114,11 @@ export function AboutSection({
         >
           {IMPACT_METRICS.map((metric) => (
             <div key={metric.label} className="flex flex-col items-center">
-              <span className="text-2xl sm:text-3xl font-black text-[#D7E2EA] tabular-nums">
-                {metric.value}
-              </span>
+              <AnimatedMetric
+                target={metric.target}
+                decimals={metric.decimals}
+                suffix={metric.suffix}
+              />
               <span className="text-[11px] sm:text-xs uppercase tracking-widest text-[#D7E2EA]/55 mt-1">
                 {metric.label}
               </span>

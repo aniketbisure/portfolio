@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, CheckCircle2, FileText, Layers, X } from 'lucide-react';
 import type { ProjectItem } from './ProjectsSection';
+import {
+  ElectionRbacSandbox,
+  EngineeringNotes,
+  PosterStudioSandbox,
+} from './ProjectSandbox';
 import { playTap } from '../utils/soundEngine';
 
 interface ProjectModalProps {
@@ -266,6 +271,16 @@ export function ProjectModal({
                 {activeArchNode.detail}
               </p>
             </div>
+
+            {/* Interactive Sandbox */}
+            {isElectionProject ? (
+              <ElectionRbacSandbox />
+            ) : (
+              <PosterStudioSandbox />
+            )}
+
+            {/* Engineering Decisions & Tradeoffs */}
+            <EngineeringNotes projectNumber={project.number} />
 
             {/* Full Highlights List */}
             <div className="space-y-2.5 mb-8">

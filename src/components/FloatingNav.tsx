@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Search, Volume2, VolumeX } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   isSoundMuted,
@@ -11,6 +11,7 @@ import {
 interface FloatingNavProps {
   onOpenResume: () => void;
   onOpenContact: () => void;
+  onOpenCommand: () => void;
 }
 
 const NAV_SECTIONS = [
@@ -23,6 +24,7 @@ const NAV_SECTIONS = [
 export function FloatingNav({
   onOpenResume,
   onOpenContact,
+  onOpenCommand,
 }: FloatingNavProps) {
   const [visible, setVisible] = useState(false);
   const [activeId, setActiveId] = useState<string>('about');
@@ -108,6 +110,19 @@ export function FloatingNav({
               className="px-2 sm:px-3 py-1.5 rounded-full text-[10px] sm:text-xs uppercase tracking-wider font-medium text-[#D7E2EA]/75 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Resume
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playTap();
+                onOpenCommand();
+              }}
+              aria-label="Open quick command palette (Ctrl+K)"
+              title="Quick Command (⌘K)"
+              className="p-1.5 rounded-full text-[#D7E2EA]/75 hover:text-white hover:bg-[#D7E2EA]/10 transition-colors shrink-0 cursor-pointer"
+            >
+              <Search className="w-3.5 h-3.5" />
             </button>
 
             <button
