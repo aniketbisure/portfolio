@@ -318,16 +318,25 @@ export function AboutSection({
         <FadeIn
           delay={0.1}
           y={20}
-          className="w-full grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 py-6 sm:py-7 border-y border-[#D7E2EA]/15 text-center"
+          className="w-full grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
         >
-          {IMPACT_METRICS.map((metric) => (
-            <div key={metric.label} className="flex flex-col items-center">
+          {IMPACT_METRICS.map((metric, idx) => (
+            <div
+              key={metric.label}
+              className="rounded-[20px] sm:rounded-[24px] border border-[#D7E2EA]/12 bg-gradient-to-b from-[#14171A] to-[#0F1012] p-4 sm:p-5 flex flex-col items-start justify-between text-left hover:border-[#BBCCD7]/40 transition-colors"
+            >
+              <div className="w-full flex items-center justify-between gap-2 mb-2">
+                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#D7E2EA]/35 tabular-nums">
+                  0{idx + 1}
+                </span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#BBCCD7]/55" />
+              </div>
               <AnimatedMetric
                 target={metric.target}
                 decimals={metric.decimals}
                 suffix={metric.suffix}
               />
-              <span className="text-xs uppercase tracking-widest text-[#D7E2EA]/80 mt-1.5">
+              <span className="text-xs uppercase tracking-widest text-[#D7E2EA]/85 mt-1.5">
                 {metric.label}
               </span>
               <span className="text-[11px] font-light text-[#D7E2EA]/50 mt-0.5">
@@ -424,14 +433,21 @@ export function AboutSection({
                     setActiveMilestoneId(item.id);
                   }}
                   aria-pressed={active}
-                  className={`w-full text-left rounded-[22px] border p-4 sm:p-5 transition-colors cursor-pointer ${
+                  className={`relative w-full text-left rounded-[22px] border p-4 sm:p-5 transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#171C20] border-[#BBCCD7]/60 text-white'
-                      : 'bg-[#121212] border-[#D7E2EA]/15 text-[#D7E2EA]/75 hover:border-[#D7E2EA]/40'
+                      ? 'bg-gradient-to-br from-[#191F25] to-[#121417] border-[#BBCCD7]/65 text-white shadow-[0_12px_32px_rgba(0,0,0,0.45)]'
+                      : 'bg-[#121212] border-[#D7E2EA]/15 text-[#D7E2EA]/75 hover:border-[#D7E2EA]/40 hover:bg-[#15171A]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-widest text-[#BBCCD7]/85 mb-1.5 tabular-nums">
-                    <span>
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                          active
+                            ? 'bg-[#BBCCD7] shadow-[0_0_8px_rgba(187,204,215,0.9)]'
+                            : 'bg-[#D7E2EA]/25'
+                        }`}
+                      />
                       {item.index} · {item.period}
                     </span>
                     <ArrowRight

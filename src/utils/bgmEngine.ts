@@ -1,9 +1,7 @@
-export const BGM_VOLUME = 0.4;
+export const BGM_VOLUME = 0.2;
 export const BGM_TRACK_SRC =
   '/assets/aistudio/Don_Toliver_-_Lose_My_Mind_feat._Doja_Cat_From_F1_The_Movie__mp3.pm__4e5d2711.mp3';
 export const BGM_TRACK_TITLE = 'Lose My Mind — Don Toliver ft. Doja Cat';
-
-const STORAGE_KEY = 'aniket_portfolio_bgm_paused';
 
 export interface BgmState {
   playing: boolean;
@@ -20,13 +18,8 @@ let audioEl: HTMLAudioElement | null = null;
 let pausedByUser = false;
 let waitingForGesture = false;
 let gestureListenersAttached = false;
+let lifecycleListenersAttached = false;
 let activeMounts = 0;
-
-try {
-  pausedByUser = localStorage.getItem(STORAGE_KEY) === '1';
-} catch {
-  pausedByUser = false;
-}
 
 function getSnapshot(): BgmState {
   return {
@@ -42,19 +35,11 @@ function notify() {
   listeners.forEach((fn) => fn(snapshot));
 }
 
-function savePausedPref(paused: boolean) {
-  pausedByUser = paused;
-  try {
-    localStorage.setItem(STORAGE_KEY, paused ? '1' : '0');
-  } catch {
-    // ignore storage errors
-  }
-}
-
 function ensureAudio(): HTMLAudioElement | null {
   if (typeof window === 'undefined') return null;
   if (!audioEl) {
     const audio = new Audio(BGM_TRACK_SRC);
+    audio.autoplay = true;
     audio.loop = true;
     audio.preload = 'auto';
     audio.volume = BGM_VOLUME;
@@ -73,6 +58,12 @@ function ensureAudio(): HTMLAudioElement | null {
       notify();
     });
 
+    audio.addEventListener('canplaythrough', () => {
+      if (!pausedByUser && audio.paused) {
+        void tryStartPlayback();
+      }
+    });
+
     audioEl = audio;
   }
   audioEl.volume = BGM_VOLUME;
@@ -82,6 +73,7 @@ function ensureAudio(): HTMLAudioElement | null {
 async function tryStartPlayback(): Promise<boolean> {
   const audio = ensureAudio();
   if (!audio || pausedByUser) return false;
+  audio.muted = false;
   audio.volume = BGM_VOLUME;
   if (!audio.paused) {
     waitingForGesture = false;
@@ -117,11 +109,22 @@ function handleFirstGesture(event: Event) {
   void tryStartPlayback();
 }
 
+function handleLifecycleRetry() {
+  if (pausedByUser) return;
+  if (typeof document !== 'undefined' && document.hidden) return;
+  const audio = ensureAudio();
+  if (audio && audio.paused) {
+    void tryStartPlayback();
+  }
+}
+
 function attachGestureListeners() {
   if (typeof window === 'undefined' || gestureListenersAttached) return;
   gestureListenersAttached = true;
   const opts: AddEventListenerOptions = { capture: true, passive: true };
   window.addEventListener('pointerdown', handleFirstGesture, opts);
+  window.addEventListener('mousedown', handleFirstGesture, opts);
+  window.addEventListener('touchstart', handleFirstGesture, opts);
   window.addEventListener('touchend', handleFirstGesture, opts);
   window.addEventListener('click', handleFirstGesture, opts);
   window.addEventListener('keydown', handleFirstGesture, opts);
@@ -132,9 +135,29 @@ function removeGestureListeners() {
   gestureListenersAttached = false;
   const opts: EventListenerOptions = { capture: true };
   window.removeEventListener('pointerdown', handleFirstGesture, opts);
+  window.removeEventListener('mousedown', handleFirstGesture, opts);
+  window.removeEventListener('touchstart', handleFirstGesture, opts);
   window.removeEventListener('touchend', handleFirstGesture, opts);
   window.removeEventListener('click', handleFirstGesture, opts);
   window.removeEventListener('keydown', handleFirstGesture, opts);
+}
+
+function attachLifecycleListeners() {
+  if (typeof window === 'undefined' || lifecycleListenersAttached) return;
+  lifecycleListenersAttached = true;
+  window.addEventListener('load', handleLifecycleRetry);
+  window.addEventListener('pageshow', handleLifecycleRetry);
+  window.addEventListener('focus', handleLifecycleRetry);
+  document.addEventListener('visibilitychange', handleLifecycleRetry);
+}
+
+function removeLifecycleListeners() {
+  if (typeof window === 'undefined' || !lifecycleListenersAttached) return;
+  lifecycleListenersAttached = false;
+  window.removeEventListener('load', handleLifecycleRetry);
+  window.removeEventListener('pageshow', handleLifecycleRetry);
+  window.removeEventListener('focus', handleLifecycleRetry);
+  document.removeEventListener('visibilitychange', handleLifecycleRetry);
 }
 
 export function getBgmState(): BgmState {
@@ -153,12 +176,12 @@ export async function setBgmPlaying(play: boolean): Promise<boolean> {
   if (!audio) return false;
 
   if (play) {
-    savePausedPref(false);
+    pausedByUser = false;
     audio.volume = BGM_VOLUME;
     return tryStartPlayback();
   }
 
-  savePausedPref(true);
+  pausedByUser = true;
   waitingForGesture = false;
   removeGestureListeners();
   audio.pause();
@@ -176,18 +199,16 @@ export async function toggleBgm(): Promise<boolean> {
 
 export function initBgm(): () => void {
   activeMounts += 1;
+  pausedByUser = false;
   ensureAudio();
-
-  if (!pausedByUser) {
-    void tryStartPlayback();
-  } else {
-    notify();
-  }
+  attachLifecycleListeners();
+  void tryStartPlayback();
 
   return () => {
     activeMounts = Math.max(0, activeMounts - 1);
     if (activeMounts === 0) {
       removeGestureListeners();
+      removeLifecycleListeners();
     }
   };
 }

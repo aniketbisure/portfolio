@@ -99,8 +99,16 @@ export function MarqueeSection() {
   return (
     <section
       ref={sectionRef}
-      className="bg-[#0C0C0C] pt-8 sm:pt-10 md:pt-12 pb-4 sm:pb-6 overflow-hidden"
+      className="relative bg-[#0C0C0C] pt-8 sm:pt-10 md:pt-12 pb-4 sm:pb-6 overflow-hidden"
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-24 bg-gradient-to-r from-[#0C0C0C] to-transparent z-10"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-24 bg-gradient-to-l from-[#0C0C0C] to-transparent z-10"
+      />
       <div className="flex flex-col items-center gap-3">
         {/* Row 1: moves RIGHT on scroll */}
         <motion.div
@@ -110,7 +118,7 @@ export function MarqueeSection() {
           {TRIPLED_ROW_1.map((item, idx) => (
             <div
               key={`r1-${idx}`}
-              className="w-[280px] sm:w-[400px] min-h-[168px] sm:min-h-[184px] shrink-0 rounded-2xl border border-[#D7E2EA]/15 bg-[#121212] p-5 sm:p-6 flex flex-col justify-between gap-5"
+              className="w-[280px] sm:w-[400px] min-h-[168px] sm:min-h-[184px] shrink-0 rounded-2xl border border-[#D7E2EA]/15 bg-[#121212] hover:border-[#BBCCD7]/40 hover:bg-[#16191D] transition-colors p-5 sm:p-6 flex flex-col justify-between gap-5"
             >
               <div className="flex items-center justify-between gap-4 text-xs uppercase tracking-widest text-[#D7E2EA]/55">
                 <span>{item.category}</span>
@@ -137,7 +145,7 @@ export function MarqueeSection() {
           {TRIPLED_ROW_2.map((item, idx) => (
             <div
               key={`r2-${idx}`}
-              className="w-[280px] sm:w-[400px] min-h-[168px] sm:min-h-[184px] shrink-0 rounded-2xl border border-[#D7E2EA]/15 bg-[#121212] p-5 sm:p-6 flex flex-col justify-between gap-5"
+              className="w-[280px] sm:w-[400px] min-h-[168px] sm:min-h-[184px] shrink-0 rounded-2xl border border-[#D7E2EA]/15 bg-[#121212] hover:border-[#BBCCD7]/40 hover:bg-[#16191D] transition-colors p-5 sm:p-6 flex flex-col justify-between gap-5"
             >
               <div className="flex items-center justify-between gap-4 text-xs uppercase tracking-widest text-[#D7E2EA]/55">
                 <span>{item.category}</span>

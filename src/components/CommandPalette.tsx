@@ -222,8 +222,8 @@ export function CommandPalette({
       {
         id: 'act-bgm',
         label: bgmState.playing
-          ? 'Pause Background Music (40%)'
-          : 'Play Background Music (40%)',
+          ? 'Pause Background Music (20%)'
+          : 'Play Background Music (20%)',
         subtitle: BGM_TRACK_TITLE,
         group: 'Actions',
         keywords: 'music song audio bgm lose my mind don toliver doja cat volume',

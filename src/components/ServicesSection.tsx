@@ -86,7 +86,7 @@ export function ServicesSection() {
               key={skill.number}
               delay={i * 0.1}
               y={30}
-              className="border-t border-[#0C0C0C]/15 last:border-b"
+              className="group/row relative border-t border-[#0C0C0C]/15 last:border-b overflow-hidden transition-colors duration-300 rounded-[20px] sm:rounded-[28px] px-3 sm:px-6 hover:bg-[#0C0C0C] hover:border-transparent"
             >
               <button
                 type="button"
@@ -101,7 +101,7 @@ export function ServicesSection() {
               >
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-12 md:gap-16">
                   <span
-                    className="font-black leading-none text-[#0C0C0C] tabular-nums shrink-0 sm:w-[1.5em]"
+                    className="font-black leading-none text-[#0C0C0C] group-hover/row:text-[#BBCCD7] transition-colors duration-300 tabular-nums shrink-0 sm:w-[1.5em]"
                     style={{ fontSize: 'clamp(3rem, 10vw, 140px)' }}
                   >
                     {skill.number}
@@ -110,19 +110,21 @@ export function ServicesSection() {
                   <div className="flex-1 flex flex-col gap-2 sm:gap-2.5 min-w-0">
                     <div className="flex items-center justify-between gap-4">
                       <h3
-                        className="font-medium uppercase text-[#0C0C0C] leading-tight"
+                        className="font-medium uppercase text-[#0C0C0C] group-hover/row:text-[#D7E2EA] transition-colors duration-300 leading-tight"
                         style={{ fontSize: 'clamp(1rem, 2.2vw, 2.1rem)' }}
                       >
                         {skill.name}
                       </h3>
                       <ChevronDown
-                        className={`w-5 h-5 text-[#0C0C0C]/50 transition-transform duration-200 shrink-0 ${
-                          isOpen ? 'rotate-180 text-[#0C0C0C]' : 'group-hover:text-[#0C0C0C]'
+                        className={`w-5 h-5 transition-all duration-200 shrink-0 ${
+                          isOpen
+                            ? 'rotate-180 text-[#0C0C0C] group-hover/row:text-[#BBCCD7]'
+                            : 'text-[#0C0C0C]/50 group-hover/row:text-[#BBCCD7]'
                         }`}
                       />
                     </div>
                     <p
-                      className="font-light leading-relaxed max-w-2xl text-[#0C0C0C]/60"
+                      className="font-light leading-relaxed max-w-2xl text-[#0C0C0C]/60 group-hover/row:text-[#D7E2EA]/75 transition-colors duration-300"
                       style={{ fontSize: 'clamp(0.85rem, 1.6vw, 1.25rem)' }}
                     >
                       {skill.description}
@@ -141,10 +143,10 @@ export function ServicesSection() {
                     className="overflow-hidden"
                   >
                     <div className="pb-6 sm:pb-7 sm:pl-[calc(clamp(3rem,10vw,140px)*1.5+3rem)] md:pl-[calc(clamp(3rem,10vw,140px)*1.5+4rem)] flex flex-col gap-2.5">
-                      <p className="text-xs sm:text-sm font-medium uppercase tracking-wider text-[#0C0C0C]/80">
+                      <p className="text-xs sm:text-sm font-medium uppercase tracking-wider text-[#0C0C0C]/80 group-hover/row:text-[#BBCCD7] transition-colors duration-300">
                         {skill.tools.join(' · ')}
                       </p>
-                      <p className="text-sm sm:text-base font-light text-[#0C0C0C]/70 max-w-2xl leading-relaxed">
+                      <p className="text-sm sm:text-base font-light text-[#0C0C0C]/70 group-hover/row:text-[#D7E2EA]/75 transition-colors duration-300 max-w-2xl leading-relaxed">
                         {skill.productionContext}
                       </p>
                     </div>

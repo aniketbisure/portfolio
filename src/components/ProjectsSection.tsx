@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { motion, type MotionValue, useScroll, useTransform } from 'motion/react';
 import { LiveProjectButton } from './LiveProjectButton';
 import { ParallaxMedia, SplitReveal } from './ScrollMotionPrimitives';
@@ -173,7 +174,7 @@ function ProjectCard({
     >
       <motion.article
         style={{ scale }}
-        className="relative w-full max-w-6xl min-w-0 rounded-[28px] sm:rounded-[44px] md:rounded-[56px] border-2 border-[#D7E2EA] bg-[#0C0C0C] p-4 sm:p-6 md:p-8 origin-top"
+        className="relative w-full max-w-6xl min-w-0 rounded-[28px] sm:rounded-[44px] md:rounded-[56px] border-2 border-[#D7E2EA]/85 bg-gradient-to-b from-[#131518] via-[#0C0C0C] to-[#0C0C0C] shadow-[0_28px_80px_rgba(0,0,0,0.7)] p-4 sm:p-6 md:p-8 origin-top"
       >
         {/* Top Row */}
         <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
@@ -281,7 +282,7 @@ function ProjectCard({
                 onSelectProject(project);
               }}
               aria-label={`Inspect ${project.name} UI mockup`}
-              className="block w-full aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[340px] overflow-hidden rounded-[22px] sm:rounded-[36px] bg-[#141414] border border-[#D7E2EA]/15 cursor-pointer group focus-visible:outline-2 focus-visible:outline-white"
+              className="relative block w-full aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[340px] overflow-hidden rounded-[22px] sm:rounded-[36px] bg-[#141414] border border-[#D7E2EA]/15 group-hover:border-[#D7E2EA]/35 cursor-pointer group focus-visible:outline-2 focus-visible:outline-white transition-colors"
             >
               <ParallaxMedia className="w-full h-full" shift={16}>
                 <img
@@ -292,6 +293,14 @@ function ProjectCard({
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               </ParallaxMedia>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0C0C0C]/55 via-transparent to-transparent"
+              />
+              <span className="pointer-events-none absolute top-3.5 right-3.5 sm:top-4 sm:right-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0C0C0C]/75 backdrop-blur-md border border-[#D7E2EA]/25 text-[10px] sm:text-[11px] uppercase tracking-widest font-medium text-[#D7E2EA] opacity-85 group-hover:opacity-100 group-hover:border-[#BBCCD7]/60 transition-all">
+                <span>Interactive Sandbox</span>
+                <ArrowUpRight className="w-3 h-3 text-[#BBCCD7]" />
+              </span>
             </button>
           </TiltCard>
         </div>

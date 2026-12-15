@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Disc3, Music, Search, Volume1, Volume2, VolumeX } from 'lucide-react';
+import { Music, Search, Volume1, Volume2, VolumeX } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   BGM_TRACK_TITLE,
@@ -83,6 +83,11 @@ export function FloatingNav({
     smoothScrollTo(id);
   };
 
+  const activeIndex = Math.max(
+    1,
+    NAV_SECTIONS.findIndex((item) => item.id === activeId) + 1
+  );
+
   return (
     <AnimatePresence>
       {visible && (
@@ -92,9 +97,12 @@ export function FloatingNav({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -18 }}
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed top-3 sm:top-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-16px)]"
+          className="fixed top-3 sm:top-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-12px)]"
         >
-          <div className="flex items-center gap-0.5 sm:gap-2 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-[#0C0C0C]/90 backdrop-blur-md border border-[#D7E2EA]/25 shadow-xl overflow-x-auto max-w-full">
+          <div className="flex items-center justify-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-[#0C0C0C]/90 backdrop-blur-md border border-[#D7E2EA]/25 shadow-xl">
+            <span className="hidden md:inline-flex items-center pl-1 pr-1.5 text-[10px] font-mono tracking-widest text-[#BBCCD7]/75 tabular-nums shrink-0 border-r border-[#D7E2EA]/15 mr-0.5">
+              0{activeIndex}/0{NAV_SECTIONS.length}
+            </span>
             {NAV_SECTIONS.map((item) => {
               const active = activeId === item.id;
               return (
@@ -102,7 +110,7 @@ export function FloatingNav({
                   key={item.id}
                   type="button"
                   onClick={() => scrollTo(item.id)}
-                  className={`px-1.5 sm:px-3 py-1.5 rounded-full text-[9.5px] sm:text-xs uppercase tracking-wider font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-xs uppercase tracking-wider font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     item.id === 'github' ? 'hidden sm:inline-flex' : ''
                   } ${
                     active
@@ -121,7 +129,7 @@ export function FloatingNav({
                 playTap();
                 onOpenResume();
               }}
-              className="px-1.5 sm:px-3 py-1.5 rounded-full text-[9.5px] sm:text-xs uppercase tracking-wider font-medium text-[#D7E2EA]/75 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-xs uppercase tracking-wider font-medium text-[#D7E2EA]/75 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Resume
             </button>
@@ -134,7 +142,7 @@ export function FloatingNav({
               }}
               aria-label="Open quick command palette (Ctrl+K)"
               title="Quick Command (⌘K)"
-              className="p-1.5 rounded-full text-[#D7E2EA]/75 hover:text-white hover:bg-[#D7E2EA]/10 transition-colors shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex p-1.5 rounded-full text-[#D7E2EA]/75 hover:text-white hover:bg-[#D7E2EA]/10 transition-colors shrink-0 cursor-pointer"
             >
               <Search className="w-3.5 h-3.5" />
             </button>
@@ -145,23 +153,35 @@ export function FloatingNav({
               onClick={() => void toggleBgm()}
               aria-label={
                 bgmState.playing
-                  ? `Pause background music: ${BGM_TRACK_TITLE} at 40% volume`
-                  : `Play background music: ${BGM_TRACK_TITLE} at 40% volume`
+                  ? `Pause background music: ${BGM_TRACK_TITLE} at 20% volume`
+                  : `Play background music: ${BGM_TRACK_TITLE} at 20% volume`
               }
               aria-pressed={bgmState.playing}
               title={
                 bgmState.playing
-                  ? `Music Playing (40%): ${BGM_TRACK_TITLE} — Click to Pause`
-                  : `Music Paused (40%): ${BGM_TRACK_TITLE} — Click to Play`
+                  ? `Music Playing (20%): ${BGM_TRACK_TITLE} — Click to Pause`
+                  : `Music Paused (20%): ${BGM_TRACK_TITLE} — Click to Play`
               }
-              className={`p-1.5 rounded-full transition-colors shrink-0 cursor-pointer ${
+              className={`p-1 sm:p-1.5 rounded-full transition-colors shrink-0 cursor-pointer ${
                 bgmState.playing
                   ? 'text-white bg-[#D7E2EA]/15'
-                  : 'text-[#D7E2EA]/65 hover:text-white hover:bg-[#D7E2EA]/10'
+                  : bgmState.waitingForGesture
+                    ? 'text-[#D7E2EA] ring-1 ring-[#BBCCD7]/40 animate-pulse'
+                    : 'text-[#D7E2EA]/65 hover:text-white hover:bg-[#D7E2EA]/10'
               }`}
             >
               {bgmState.playing ? (
-                <Disc3 className="w-3.5 h-3.5 text-[#BBCCD7] animate-[spin_5s_linear_infinite] motion-reduce:animate-none" />
+                <span aria-hidden="true" className="flex items-end gap-[2px] h-3.5">
+                  <span className="w-[2px] h-full rounded-full bg-[#BBCCD7] eq-bar" />
+                  <span
+                    className="w-[2px] h-full rounded-full bg-[#BBCCD7] eq-bar"
+                    style={{ animationDelay: '0.22s' }}
+                  />
+                  <span
+                    className="w-[2px] h-full rounded-full bg-[#BBCCD7] eq-bar"
+                    style={{ animationDelay: '0.45s' }}
+                  />
+                </span>
               ) : (
                 <Music className="w-3.5 h-3.5" />
               )}
@@ -178,7 +198,7 @@ export function FloatingNav({
                     ? 'Sound: Synth FX (Click for Minimal)'
                     : 'Sound: Minimal (Click to Mute)'
               }
-              className="p-1.5 rounded-full text-[#D7E2EA]/75 hover:text-white hover:bg-[#D7E2EA]/10 transition-colors shrink-0 cursor-pointer"
+              className="p-1 sm:p-1.5 rounded-full text-[#D7E2EA]/75 hover:text-white hover:bg-[#D7E2EA]/10 transition-colors shrink-0 cursor-pointer"
             >
               {soundMode === 'muted' ? (
                 <VolumeX className="w-3.5 h-3.5" />
@@ -195,7 +215,7 @@ export function FloatingNav({
                 playTap();
                 onOpenContact();
               }}
-              className="px-2.5 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-xs uppercase tracking-wider font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer transition-transform hover:scale-[1.03]"
+              className="px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-xs uppercase tracking-wider font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer transition-transform hover:scale-[1.03]"
               style={{
                 background:
                   'linear-gradient(123deg, #18011F 7%, #B600A8 37%, #7621B0 72%, #BE4C00 100%)',

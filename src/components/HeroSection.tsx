@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Disc3, Github, Linkedin, Music, Search, Volume1, Volume2, VolumeX } from 'lucide-react';
+import { Github, Linkedin, Music, Search, Volume1, Volume2, VolumeX } from 'lucide-react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ContactButton } from './ContactButton';
 import { FadeIn } from './FadeIn';
@@ -70,6 +70,14 @@ export function HeroSection({
       className="min-h-[100dvh] flex flex-col justify-between relative"
       style={{ overflowX: 'clip' }}
     >
+      <div
+        aria-hidden="true"
+        className="hero-grid pointer-events-none absolute inset-0 z-0 opacity-70"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-1/4 h-[52vh] bg-[radial-gradient(ellipse_at_center,rgba(187,204,215,0.08),transparent_65%)] z-0"
+      />
       {/* Top Header + Massive Display Heading */}
       <div className="shrink-0 relative z-20">
         <FadeIn as="nav" delay={0} y={-20} className="px-4 sm:px-6 md:px-10 pt-5 md:pt-8">
@@ -131,23 +139,35 @@ export function HeroSection({
                 onClick={() => void toggleBgm()}
                 aria-label={
                   bgmState.playing
-                    ? `Pause background music: ${BGM_TRACK_TITLE} at 40% volume`
-                    : `Play background music: ${BGM_TRACK_TITLE} at 40% volume`
+                    ? `Pause background music: ${BGM_TRACK_TITLE} at 20% volume`
+                    : `Play background music: ${BGM_TRACK_TITLE} at 20% volume`
                 }
                 aria-pressed={bgmState.playing}
                 title={
                   bgmState.playing
-                    ? `Music Playing (40%): ${BGM_TRACK_TITLE} — Click to Pause`
-                    : `Music Paused (40%): ${BGM_TRACK_TITLE} — Click to Play`
+                    ? `Music Playing (20%): ${BGM_TRACK_TITLE} — Click to Pause`
+                    : `Music Paused (20%): ${BGM_TRACK_TITLE} — Click to Play`
                 }
                 className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
                   bgmState.playing
                     ? 'border-[#BBCCD7]/70 bg-[#1B2227]/80 text-white'
-                    : 'border-[#D7E2EA]/25 text-[#D7E2EA]/65 hover:text-white hover:border-[#D7E2EA]/60'
+                    : bgmState.waitingForGesture
+                      ? 'border-[#BBCCD7]/60 text-[#D7E2EA] ring-1 ring-[#BBCCD7]/40 animate-pulse'
+                      : 'border-[#D7E2EA]/25 text-[#D7E2EA]/65 hover:text-white hover:border-[#D7E2EA]/60'
                 }`}
               >
                 {bgmState.playing ? (
-                  <Disc3 className="w-3.5 h-3.5 text-[#BBCCD7] animate-[spin_5s_linear_infinite] motion-reduce:animate-none" />
+                  <span aria-hidden="true" className="flex items-end gap-[2px] h-3.5">
+                    <span className="w-[2px] h-full rounded-full bg-[#BBCCD7] eq-bar" />
+                    <span
+                      className="w-[2px] h-full rounded-full bg-[#BBCCD7] eq-bar"
+                      style={{ animationDelay: '0.22s' }}
+                    />
+                    <span
+                      className="w-[2px] h-full rounded-full bg-[#BBCCD7] eq-bar"
+                      style={{ animationDelay: '0.45s' }}
+                    />
+                  </span>
                 ) : (
                   <Music className="w-3.5 h-3.5" />
                 )}

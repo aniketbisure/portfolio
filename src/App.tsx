@@ -19,6 +19,8 @@ import { FloatingNav } from './components/FloatingNav';
 import { CommandPalette } from './components/CommandPalette';
 import { PointerSpotlight } from './components/PointerSpotlight';
 import { LenisScrollProvider } from './components/LenisScrollProvider';
+import { IntroCurtain } from './components/IntroCurtain';
+import { SectionRail } from './components/SectionRail';
 import { initBgm } from './utils/bgmEngine';
 import { initLivingPortrait } from './utils/livingPortraitEngine';
 import { setSmoothScrollPaused } from './utils/smoothScroll';
@@ -84,12 +86,14 @@ export default function App() {
         className="bg-[#0C0C0C] min-h-screen text-[#D7E2EA]"
         style={{ overflowX: 'clip' }}
       >
+      <IntroCurtain />
       <PointerSpotlight />
       <div
         aria-hidden="true"
         className="film-grain fixed inset-0 pointer-events-none z-30 opacity-[0.032]"
       />
       <ScrollProgressBar />
+      <SectionRail />
       <FloatingNav
         onOpenResume={() => setResumeOpen(true)}
         onOpenContact={() => setContactOpen(true)}
