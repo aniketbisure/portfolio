@@ -122,10 +122,10 @@ export function ProjectModal({
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-5xl rounded-[24px] sm:rounded-[36px] border-2 border-[#D7E2EA]/40 bg-[#0C0C0C] p-4 sm:p-8 md:p-10 text-[#D7E2EA] max-h-[92dvh] overflow-y-auto"
+            className="w-full max-w-5xl rounded-[24px] sm:rounded-[36px] border-2 border-[#D7E2EA]/40 bg-[#0C0C0C] text-[#D7E2EA] max-h-[92dvh] flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 sm:gap-4 mb-5 sm:mb-6">
+            <div className="shrink-0 flex items-start justify-between gap-3 sm:gap-4 px-4 pt-4 pb-4 sm:px-8 sm:pt-7 sm:pb-5 border-b border-[#D7E2EA]/10">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs uppercase tracking-widest text-[#D7E2EA]/60 mb-1.5">
                   <span className="tabular-nums">{project.number}</span>
@@ -152,9 +152,13 @@ export function ProjectModal({
               </button>
             </div>
 
+            <div
+              data-lenis-prevent
+              className="dark-scroll flex-1 overflow-y-auto px-4 py-5 sm:px-8 sm:py-6 md:px-10"
+            >
             {/* UI Showcase Image + Interactive Module Explorer */}
             <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-5 sm:gap-6 mb-6 sm:mb-8 items-stretch">
-              <div className="rounded-[20px] sm:rounded-[28px] overflow-hidden bg-[#141414] border border-[#D7E2EA]/15 aspect-[16/10] sm:aspect-[4/3]">
+              <div className="rounded-[20px] sm:rounded-[28px] overflow-hidden bg-[#141414] border border-[#D7E2EA]/15 aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[320px] min-w-0">
                 <img
                   src={project.mockupImage}
                   alt={`${project.name} product mockup`}
@@ -180,13 +184,20 @@ export function ProjectModal({
                             playTap();
                             setActiveTabId(tab.id);
                           }}
-                          className={`py-2 px-1.5 sm:px-3 rounded-full text-[10px] sm:text-xs uppercase tracking-wider font-medium transition-colors cursor-pointer truncate ${
+                          className={`relative py-2 px-1 sm:px-3 rounded-full text-[9.5px] sm:text-xs uppercase tracking-wider font-medium transition-colors cursor-pointer truncate ${
                             active
-                              ? 'bg-[#D7E2EA] text-[#0C0C0C]'
+                              ? 'text-[#0C0C0C]'
                               : 'text-[#D7E2EA]/65 hover:text-[#D7E2EA]'
                           }`}
                         >
-                          {tab.label}
+                          {active && (
+                            <motion.span
+                              layoutId="projectModalTab"
+                              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                              className="absolute inset-0 rounded-full bg-[#D7E2EA]"
+                            />
+                          )}
+                          <span className="relative z-10">{tab.label}</span>
                         </button>
                       );
                     })}
@@ -326,6 +337,7 @@ export function ProjectModal({
               >
                 Discuss This Project
               </button>
+            </div>
             </div>
           </motion.div>
         </motion.div>

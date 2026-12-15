@@ -2,11 +2,11 @@
 // Loads Aniket's 9 generated studio expressions (rest, closed, grin, wink, shock, left, right, up, down),
 // extracts border-seeded alpha cutouts, tracks cursor gaze across the page, blinks naturally,
 // reacts to hover/tap/grab/shake, and deforms on an untangled 240Hz WebGL soft-body sheet.
-import { playPortraitPoke } from './soundEngine';
+import { playElasticRelease, playPortraitPoke } from './soundEngine';
 
 export function initLivingPortrait() {
-  if (window.__faceEngine) return;
-  (() => {
+  if (window.__faceEngine) return () => {};
+  return (() => {
     const IMAGES = {
       rest: '/src/assets/images/aniket_hero_portrait_1796734552655.jpg',
       closed: '/src/assets/images/aniket_portrait_closed_1796734821990.jpg',
@@ -24,9 +24,9 @@ export function initLivingPortrait() {
 
     const wrap = document.getElementById('magnetWrap');
     const canvas = document.getElementById('faceGl');
-    if (!wrap || !canvas) return;
+    if (!wrap || !canvas) return () => {};
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
-    if (!gl) return;
+    if (!gl) return () => {};
     window.__faceEngine = true;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -314,7 +314,7 @@ export function initLivingPortrait() {
     const solid = (u, v) =>
       alphaMap && u >= 0 && v >= 0 && u < 1 && v < 1 && alphaMap[((v * 128 | 0) * 128 + (u * 128 | 0)) * 4 + 3] > 40;
 
-    addEventListener('pointermove', (e) => {
+    const onPointerMove = (e) => {
       const now = performance.now();
       lastInput = now;
       lastMoveAt = now;
@@ -339,9 +339,10 @@ export function initLivingPortrait() {
         }
         brush.px = px; brush.py = py;
       }
-    });
+    };
+    addEventListener('pointermove', onPointerMove);
 
-    wrap.addEventListener('pointerdown', (e) => {
+    const onPointerDown = (e) => {
       const now = performance.now();
       lastInput = now;
       const [u, v] = toUv(e.clientX, e.clientY);
@@ -356,7 +357,8 @@ export function initLivingPortrait() {
       takeHold(u, v);
       wrap.setPointerCapture(e.pointerId);
       e.preventDefault();
-    });
+    };
+    wrap.addEventListener('pointerdown', onPointerDown);
 
     function release() {
       if (!pressed) return;
@@ -375,7 +377,7 @@ export function initLivingPortrait() {
       } else if (L > 0.08) {
         moodFace = 'grin';
         moodUntil = now + 800;
-        playPortraitPoke(1.05);
+        playElasticRelease(L);
       }
     }
     addEventListener('pointerup', release);
@@ -384,35 +386,71 @@ export function initLivingPortrait() {
     addEventListener('pointerleave', resetPointerToCenter);
     document.addEventListener('mouseleave', resetPointerToCenter);
     addEventListener('blur', resetPointerToCenter);
-    addEventListener('scroll', () => {
+    const onScroll = () => {
       const n = performance.now();
       if (Math.abs(scrollY - lastScroll) > 2) {
         scrollUntil = n + 480;
         lastScroll = scrollY;
       }
       lastInput = n;
-    }, { passive: true });
+    };
+    addEventListener('scroll', onScroll, { passive: true });
 
-    document.querySelectorAll('.contact-btn').forEach((b) => {
-      b.addEventListener('pointerenter', () => {
-        moodFace = 'grin';
-        moodUntil = performance.now() + 1e7;
-      });
-      b.addEventListener('pointerleave', () => {
-        moodFace = 'wink';
-        moodUntil = performance.now() + 750;
-      });
+    const contactButtons = Array.from(document.querySelectorAll('.contact-btn'));
+    const onBtnEnter = () => {
+      moodFace = 'grin';
+      moodUntil = performance.now() + 1e7;
+    };
+    const onBtnLeave = () => {
+      moodFace = 'wink';
+      moodUntil = performance.now() + 750;
+    };
+    contactButtons.forEach((b) => {
+      b.addEventListener('pointerenter', onBtnEnter);
+      b.addEventListener('pointerleave', onBtnLeave);
     });
 
     let visible = true;
-    new IntersectionObserver((es) => { visible = es[0].isIntersecting; }, { threshold: 0 }).observe(canvas);
-    new ResizeObserver(() => {
+    let disposed = false;
+    let rafId = 0;
+
+    function scheduleFrame() {
+      if (disposed || !ready || !visible || document.hidden || rafId) return;
+      last = performance.now();
+      rafId = requestAnimationFrame(frame);
+    }
+
+    const io = new IntersectionObserver((es) => {
+      visible = es[0]?.isIntersecting ?? true;
+      if (visible) {
+        scheduleFrame();
+      } else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }, { threshold: 0 });
+    io.observe(canvas);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else {
+        scheduleFrame();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    const ro = new ResizeObserver(() => {
       const r = Math.min(devicePixelRatio || 1, 2);
       const b = canvas.getBoundingClientRect();
       canvas.width = Math.max(1, b.width * r);
       canvas.height = Math.max(1, b.height * r);
       gl.viewport(0, 0, canvas.width, canvas.height);
-    }).observe(canvas);
+    });
+    ro.observe(canvas);
 
     const GAZE_IDLE_MS = 1000;
 
@@ -431,10 +469,11 @@ export function initLivingPortrait() {
     }
 
     function frame(now) {
-      requestAnimationFrame(frame);
+      rafId = 0;
+      if (disposed || !ready || !visible || document.hidden) return;
+      rafId = requestAnimationFrame(frame);
       const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
-      if (!ready || !visible) return;
 
       const f = (r) => 1 - Math.exp(-dt * r);
       const pointerIdle = !hasPointer || (!pressed && now - lastMoveAt > GAZE_IDLE_MS);
@@ -527,14 +566,39 @@ export function initLivingPortrait() {
       const fallback = document.getElementById('faceFallback');
       if (fallback) fallback.style.visibility = 'hidden';
       ready = true;
-      requestAnimationFrame(frame);
+      scheduleFrame();
 
       await Promise.all(
         ['closed', 'grin', 'wink', 'shock', 'left', 'right', 'up', 'down'].map(async (name) => {
+          if (disposed) return;
           const img = await loadImage(IMAGES[name]);
-          if (img) uploadTexture(name, createMattedCanvas(img));
+          if (!disposed && img) uploadTexture(name, createMattedCanvas(img));
         })
       );
     })();
+
+    return () => {
+      disposed = true;
+      window.__faceEngine = false;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      io.disconnect();
+      ro.disconnect();
+      removeEventListener('pointermove', onPointerMove);
+      wrap.removeEventListener('pointerdown', onPointerDown);
+      removeEventListener('pointerup', release);
+      removeEventListener('pointercancel', release);
+      removeEventListener('pointerleave', resetPointerToCenter);
+      document.removeEventListener('mouseleave', resetPointerToCenter);
+      removeEventListener('blur', resetPointerToCenter);
+      removeEventListener('scroll', onScroll);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      contactButtons.forEach((b) => {
+        b.removeEventListener('pointerenter', onBtnEnter);
+        b.removeEventListener('pointerleave', onBtnLeave);
+      });
+    };
   })();
 }

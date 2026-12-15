@@ -205,9 +205,9 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl rounded-[24px] sm:rounded-[32px] border-2 border-[#D7E2EA]/40 bg-[#0C0C0C] p-5 sm:p-8 md:p-10 text-[#D7E2EA] max-h-[92dvh] overflow-y-auto"
+            className="w-full max-w-2xl rounded-[24px] sm:rounded-[32px] border-2 border-[#D7E2EA]/40 bg-[#0C0C0C] text-[#D7E2EA] max-h-[92dvh] flex flex-col overflow-hidden"
           >
-            <div className="flex items-start justify-between gap-4 mb-5">
+            <div className="shrink-0 flex items-start justify-between gap-4 px-5 pt-5 pb-4 sm:px-8 sm:pt-7 sm:pb-5 border-b border-[#D7E2EA]/10">
               <div className="min-w-0">
                 <p className="text-[11px] sm:text-xs uppercase tracking-widest text-[#D7E2EA]/60 mb-1">
                   Aniket Tanaji Bisure · Full Stack Developer
@@ -229,6 +229,11 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
               </button>
             </div>
 
+            <div
+              data-lenis-prevent
+              className="dark-scroll flex-1 overflow-y-auto px-5 py-5 sm:px-8 sm:py-6"
+            >
+
             {/* Direct Contact Details */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-5 mb-5 border-b border-[#D7E2EA]/15 text-xs sm:text-sm text-[#D7E2EA]/80">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -237,8 +242,8 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
                   bisureaniket@gmail.com
                 </a>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
                   <Phone className="w-4 h-4 text-[#BBCCD7] shrink-0" />
                   <a href="tel:+919763023224" className="tabular-nums hover:underline">
                     9763023224 / 7588244575
@@ -287,18 +292,18 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
                   <Check className="w-6 h-6 text-[#D7E2EA]" />
                 </div>
                 <h3 className="text-xl font-medium uppercase tracking-wide">
-                  Ready to Send ({submitted.sentAt})
+                  Message Prepared ({submitted.sentAt})
                 </h3>
                 <p className="text-sm sm:text-base text-[#D7E2EA]/70 max-w-md leading-relaxed">
-                  Thanks {submitted.name}. Send your message directly to Aniket via Gmail or your default mail app, or copy the formatted brief below.
+                  Thanks {submitted.name}. Your brief is formatted — click <strong className="text-[#D7E2EA] font-medium">Send via Gmail</strong> or <strong className="text-[#D7E2EA] font-medium">Default Mail App</strong> below to complete sending, or copy the text directly.
                 </p>
 
-                <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
+                <div className="flex flex-wrap items-center justify-center gap-3 mt-2 w-full">
                   <a
                     href={gmailUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#D7E2EA] text-[#0C0C0C] text-xs uppercase tracking-widest font-semibold hover:opacity-90 transition-opacity"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#D7E2EA] text-[#0C0C0C] text-xs uppercase tracking-widest font-semibold hover:opacity-90 transition-opacity"
                   >
                     <Send className="w-3.5 h-3.5" />
                     Send via Gmail
@@ -306,7 +311,7 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
 
                   <a
                     href={mailtoUrl}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full border-2 border-[#D7E2EA] text-xs uppercase tracking-widest font-medium hover:bg-[#D7E2EA]/10 transition-colors"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full border-2 border-[#D7E2EA] text-xs uppercase tracking-widest font-medium hover:bg-[#D7E2EA]/10 transition-colors"
                   >
                     <Mail className="w-3.5 h-3.5" />
                     Default Mail App
@@ -315,7 +320,7 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
                   <button
                     type="button"
                     onClick={handleCopyFormattedBrief}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-[#D7E2EA]/35 text-xs uppercase tracking-widest font-medium hover:border-[#D7E2EA] transition-colors cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full border border-[#D7E2EA]/35 text-xs uppercase tracking-widest font-medium hover:border-[#D7E2EA] transition-colors cursor-pointer"
                   >
                     {copiedMsg ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedMsg ? 'Copied' : 'Copy Brief'}
@@ -442,6 +447,7 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
                 </div>
               </form>
             )}
+            </div>
           </motion.div>
         </motion.div>
       )}

@@ -1,0 +1,193 @@
+export const BGM_VOLUME = 0.4;
+export const BGM_TRACK_SRC =
+  '/assets/aistudio/Don_Toliver_-_Lose_My_Mind_feat._Doja_Cat_From_F1_The_Movie__mp3.pm__4e5d2711.mp3';
+export const BGM_TRACK_TITLE = 'Lose My Mind — Don Toliver ft. Doja Cat';
+
+const STORAGE_KEY = 'aniket_portfolio_bgm_paused';
+
+export interface BgmState {
+  playing: boolean;
+  pausedByUser: boolean;
+  waitingForGesture: boolean;
+  volume: number;
+}
+
+type BgmListener = (state: BgmState) => void;
+
+const listeners = new Set<BgmListener>();
+
+let audioEl: HTMLAudioElement | null = null;
+let pausedByUser = false;
+let waitingForGesture = false;
+let gestureListenersAttached = false;
+let activeMounts = 0;
+
+try {
+  pausedByUser = localStorage.getItem(STORAGE_KEY) === '1';
+} catch {
+  pausedByUser = false;
+}
+
+function getSnapshot(): BgmState {
+  return {
+    playing: Boolean(audioEl && !audioEl.paused && !audioEl.ended),
+    pausedByUser,
+    waitingForGesture,
+    volume: BGM_VOLUME,
+  };
+}
+
+function notify() {
+  const snapshot = getSnapshot();
+  listeners.forEach((fn) => fn(snapshot));
+}
+
+function savePausedPref(paused: boolean) {
+  pausedByUser = paused;
+  try {
+    localStorage.setItem(STORAGE_KEY, paused ? '1' : '0');
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function ensureAudio(): HTMLAudioElement | null {
+  if (typeof window === 'undefined') return null;
+  if (!audioEl) {
+    const audio = new Audio(BGM_TRACK_SRC);
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.volume = BGM_VOLUME;
+
+    audio.addEventListener('play', () => {
+      waitingForGesture = false;
+      removeGestureListeners();
+      notify();
+    });
+
+    audio.addEventListener('pause', () => {
+      notify();
+    });
+
+    audio.addEventListener('ended', () => {
+      notify();
+    });
+
+    audioEl = audio;
+  }
+  audioEl.volume = BGM_VOLUME;
+  return audioEl;
+}
+
+async function tryStartPlayback(): Promise<boolean> {
+  const audio = ensureAudio();
+  if (!audio || pausedByUser) return false;
+  audio.volume = BGM_VOLUME;
+  if (!audio.paused) {
+    waitingForGesture = false;
+    removeGestureListeners();
+    notify();
+    return true;
+  }
+  try {
+    await audio.play();
+    waitingForGesture = false;
+    removeGestureListeners();
+    notify();
+    return true;
+  } catch {
+    waitingForGesture = true;
+    attachGestureListeners();
+    notify();
+    return false;
+  }
+}
+
+function handleFirstGesture(event: Event) {
+  if (pausedByUser) {
+    removeGestureListeners();
+    return;
+  }
+  if (
+    event.target instanceof Element &&
+    event.target.closest('[data-bgm-control="true"]')
+  ) {
+    return;
+  }
+  void tryStartPlayback();
+}
+
+function attachGestureListeners() {
+  if (typeof window === 'undefined' || gestureListenersAttached) return;
+  gestureListenersAttached = true;
+  const opts: AddEventListenerOptions = { capture: true, passive: true };
+  window.addEventListener('pointerdown', handleFirstGesture, opts);
+  window.addEventListener('touchend', handleFirstGesture, opts);
+  window.addEventListener('click', handleFirstGesture, opts);
+  window.addEventListener('keydown', handleFirstGesture, opts);
+}
+
+function removeGestureListeners() {
+  if (typeof window === 'undefined' || !gestureListenersAttached) return;
+  gestureListenersAttached = false;
+  const opts: EventListenerOptions = { capture: true };
+  window.removeEventListener('pointerdown', handleFirstGesture, opts);
+  window.removeEventListener('touchend', handleFirstGesture, opts);
+  window.removeEventListener('click', handleFirstGesture, opts);
+  window.removeEventListener('keydown', handleFirstGesture, opts);
+}
+
+export function getBgmState(): BgmState {
+  return getSnapshot();
+}
+
+export function subscribeBgmState(fn: BgmListener): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+export async function setBgmPlaying(play: boolean): Promise<boolean> {
+  const audio = ensureAudio();
+  if (!audio) return false;
+
+  if (play) {
+    savePausedPref(false);
+    audio.volume = BGM_VOLUME;
+    return tryStartPlayback();
+  }
+
+  savePausedPref(true);
+  waitingForGesture = false;
+  removeGestureListeners();
+  audio.pause();
+  notify();
+  return false;
+}
+
+export async function toggleBgm(): Promise<boolean> {
+  const audio = ensureAudio();
+  const isCurrentlyPlaying = Boolean(
+    audio && !audio.paused && !audio.ended
+  );
+  return setBgmPlaying(!isCurrentlyPlaying);
+}
+
+export function initBgm(): () => void {
+  activeMounts += 1;
+  ensureAudio();
+
+  if (!pausedByUser) {
+    void tryStartPlayback();
+  } else {
+    notify();
+  }
+
+  return () => {
+    activeMounts = Math.max(0, activeMounts - 1);
+    if (activeMounts === 0) {
+      removeGestureListeners();
+    }
+  };
+}

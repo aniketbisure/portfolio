@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { FadeIn } from './FadeIn';
+import { SplitReveal } from './ScrollMotionPrimitives';
 import { playTap } from '../utils/soundEngine';
 
 interface SkillGroup {
@@ -66,16 +67,16 @@ export function ServicesSection() {
   return (
     <section
       id="services"
-      className="bg-white text-[#0C0C0C] rounded-t-[32px] sm:rounded-t-[50px] md:rounded-t-[60px] px-4 sm:px-8 md:px-10 pt-14 sm:pt-18 md:pt-22 pb-20 sm:pb-24 md:pb-28"
+      className="bg-white text-[#0C0C0C] rounded-t-[32px] sm:rounded-t-[50px] md:rounded-t-[60px] px-4 sm:px-8 md:px-10 pt-10 sm:pt-12 md:pt-14 pb-16 sm:pb-20 md:pb-22"
     >
-      <FadeIn delay={0} y={40}>
+      <SplitReveal className="mb-6 sm:mb-8 md:mb-10">
         <h2
-          className="text-[#0C0C0C] font-black uppercase leading-none tracking-tight text-center mb-10 sm:mb-12 md:mb-16"
+          className="text-[#0C0C0C] font-black uppercase leading-none tracking-tight text-center"
           style={{ fontSize: 'clamp(2.5rem, 11vw, 150px)' }}
         >
           Skills
         </h2>
-      </FadeIn>
+      </SplitReveal>
 
       <div className="max-w-5xl mx-auto">
         {SKILLS.map((skill, i) => {
@@ -106,7 +107,7 @@ export function ServicesSection() {
                     {skill.number}
                   </span>
 
-                  <div className="flex-1 flex flex-col gap-2 sm:gap-2.5">
+                  <div className="flex-1 flex flex-col gap-2 sm:gap-2.5 min-w-0">
                     <div className="flex items-center justify-between gap-4">
                       <h3
                         className="font-medium uppercase text-[#0C0C0C] leading-tight"

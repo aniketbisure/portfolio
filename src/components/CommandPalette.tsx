@@ -3,24 +3,37 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight,
   Copy,
+  Disc3,
   FileText,
   FolderKanban,
   Github,
   Linkedin,
   Mail,
+  Music,
   Search,
+  Volume1,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
 import { PROJECTS, type ProjectItem } from './ProjectsSection';
 import {
-  isSoundMuted,
+  BGM_TRACK_TITLE,
+  getBgmState,
+  subscribeBgmState,
+  toggleBgm,
+  type BgmState,
+} from '../utils/bgmEngine';
+import {
+  cycleSoundMode,
+  getSoundMode,
+  playKeyTick,
   playSuccess,
   playTap,
-  subscribeSoundState,
-  toggleSoundMuted,
+  subscribeSoundMode,
+  type SoundMode,
 } from '../utils/soundEngine';
+import { smoothScrollTo } from '../utils/smoothScroll';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -50,11 +63,17 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
-  const [muted, setMuted] = useState<boolean>(() => isSoundMuted());
+  const [soundMode, setSoundMode] = useState<SoundMode>(() => getSoundMode());
+  const [bgmState, setBgmState] = useState<BgmState>(() => getBgmState());
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    return subscribeSoundState(setMuted);
+    const unsubSound = subscribeSoundMode(setSoundMode);
+    const unsubBgm = subscribeBgmState(setBgmState);
+    return () => {
+      unsubSound();
+      unsubBgm();
+    };
   }, []);
 
   useEffect(() => {
@@ -69,8 +88,7 @@ export function CommandPalette({
   const scrollToSection = (id: string) => {
     onClose();
     window.setTimeout(() => {
-      const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
+      smoothScrollTo(id);
     }, 80);
   };
 
@@ -202,18 +220,38 @@ export function CommandPalette({
         },
       },
       {
-        id: 'act-sound',
-        label: muted ? 'Enable Interface Sounds' : 'Mute Interface Sounds',
-        subtitle: muted ? 'Currently muted' : 'Currently active',
+        id: 'act-bgm',
+        label: bgmState.playing
+          ? 'Pause Background Music (40%)'
+          : 'Play Background Music (40%)',
+        subtitle: BGM_TRACK_TITLE,
         group: 'Actions',
-        keywords: 'sound audio mute volume',
-        icon: muted ? (
-          <VolumeX className="w-4 h-4 text-[#BBCCD7]" />
+        keywords: 'music song audio bgm lose my mind don toliver doja cat volume',
+        icon: bgmState.playing ? (
+          <Disc3 className="w-4 h-4 text-[#BBCCD7] animate-[spin_5s_linear_infinite] motion-reduce:animate-none" />
         ) : (
-          <Volume2 className="w-4 h-4 text-[#BBCCD7]" />
+          <Music className="w-4 h-4 text-[#BBCCD7]" />
         ),
         run: () => {
-          toggleSoundMuted();
+          void toggleBgm();
+        },
+      },
+      {
+        id: 'act-sound',
+        label: `Cycle Sound FX (${soundMode === 'muted' ? 'Off' : soundMode === 'synth' ? 'Synth FX' : 'Minimal'})`,
+        subtitle: 'Switch between Synth FX, Minimal UI clicks, and Muted',
+        group: 'Actions',
+        keywords: 'sound audio mute volume synth fx',
+        icon:
+          soundMode === 'muted' ? (
+            <VolumeX className="w-4 h-4 text-[#BBCCD7]" />
+          ) : soundMode === 'synth' ? (
+            <Volume2 className="w-4 h-4 text-[#BBCCD7]" />
+          ) : (
+            <Volume1 className="w-4 h-4 text-[#BBCCD7]" />
+          ),
+        run: () => {
+          cycleSoundMode();
         },
       },
       {
@@ -234,7 +272,7 @@ export function CommandPalette({
         },
       },
     ];
-  }, [muted, onClose, onOpenContact, onOpenResume, onSelectProject]);
+  }, [bgmState.playing, onClose, onOpenContact, onOpenResume, onSelectProject, soundMode]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -302,7 +340,10 @@ export function CommandPalette({
                 ref={inputRef}
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  playKeyTick();
+                  setQuery(e.target.value);
+                }}
                 placeholder="Jump to section, open sandbox, copy email..."
                 className="w-full bg-transparent text-sm text-[#D7E2EA] placeholder:text-[#D7E2EA]/40 focus:outline-none"
               />
@@ -321,7 +362,7 @@ export function CommandPalette({
               </button>
             </div>
 
-            <div className="max-h-[58dvh] overflow-y-auto p-2">
+            <div data-lenis-prevent className="dark-scroll max-h-[58dvh] overflow-y-auto p-2">
               {filtered.length === 0 ? (
                 <p className="py-8 text-center text-xs uppercase tracking-widest text-[#D7E2EA]/50">
                   No matching commands

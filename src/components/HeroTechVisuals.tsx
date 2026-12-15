@@ -1,6 +1,6 @@
-import { type ReactNode } from 'react';
-import { motion } from 'motion/react';
-import { playTap } from '../utils/soundEngine';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { playTechNote } from '../utils/soundEngine';
 
 export interface TechBadgeItem {
   id: string;
@@ -173,6 +173,14 @@ export function TechIconTile({
   side,
   onInspectSkills,
 }: TechIconTileProps) {
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const [hovered, setHovered] = useState(false);
+  const [pull, setPull] = useState({ x: 0, y: 0 });
+  const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const [rippleKey, setRippleKey] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  const noteIndex = side === 'left' ? index : index + 4;
   const arcOffset =
     index === 0 || index === 3
       ? side === 'left'
@@ -180,29 +188,145 @@ export function TechIconTile({
         : 'md:-translate-x-5 lg:-translate-x-7'
       : '';
 
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fine = window.matchMedia('(pointer: fine)').matches;
+    setReducedMotion(reduced);
+    if (reduced || !fine) return;
+
+    const depth = (index % 2 === 0 ? 1 : 0.6) * (side === 'left' ? 1 : -1);
+    let raf = 0;
+    const onMove = (e: PointerEvent) => {
+      const nx = e.clientX / window.innerWidth - 0.5;
+      const ny = e.clientY / window.innerHeight - 0.5;
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        setParallax({
+          x: nx * 12 * depth,
+          y: ny * 10 * (index % 2 === 0 ? 1 : -1),
+        });
+      });
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', onMove);
+    };
+  }, [index, side]);
+
+  const handleTileMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType !== 'mouse' || reducedMotion) return;
+    const el = btnRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const dx = ((e.clientX - rect.left) / rect.width - 0.5) * 10;
+    const dy = ((e.clientY - rect.top) / rect.height - 0.5) * 10;
+    setPull({ x: dx, y: dy });
+  };
+
+  const triggerPulseAndNote = () => {
+    playTechNote(noteIndex);
+    setRippleKey((k) => k + 1);
+  };
+
+  const floatAmp = reducedMotion ? 0 : 6 + (index % 2) * 3;
+  const floatDuration = 3.4 + index * 0.45;
+  const floatRotate = reducedMotion ? 0 : side === 'left' ? 2.5 : -2.5;
+
   return (
-    <motion.button
-      type="button"
-      title={item.name}
-      aria-label={`${item.name} — view technical skills`}
+    <motion.div
       initial={{ opacity: 0, scale: 0.85, y: 12 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.45 + index * 0.08 }}
-      onClick={() => {
-        playTap();
-        onInspectSkills();
-      }}
-      className={`group relative w-11 h-11 lg:w-12 lg:h-12 rounded-2xl border border-[#D7E2EA]/15 bg-[#121212]/80 backdrop-blur-sm flex items-center justify-center text-[#BBCCD7]/75 hover:border-[#D7E2EA]/45 hover:scale-110 transition-all duration-200 cursor-pointer ${arcOffset}`}
+      className={arcOffset}
     >
-      <span
-        className="transition-colors duration-200"
-        style={{ color: undefined }}
+      <div
+        style={{
+          transform: `translate3d(${(parallax.x + pull.x).toFixed(1)}px, ${(parallax.y + pull.y).toFixed(1)}px, 0)`,
+          transition: 'transform 180ms cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
       >
-        <span className="group-hover:hidden block">{item.icon}</span>
-        <span className="hidden group-hover:block" style={{ color: item.accent }}>
-          {item.icon}
-        </span>
-      </span>
-    </motion.button>
+        <motion.div
+          animate={
+            reducedMotion
+              ? undefined
+              : {
+                  y: [-floatAmp, floatAmp, -floatAmp],
+                  rotate: [-floatRotate, floatRotate, -floatRotate],
+                }
+          }
+          transition={{
+            duration: floatDuration,
+            repeat: Infinity,
+            ease: 'easeInOut',
+            delay: index * 0.35 + (side === 'right' ? 0.5 : 0),
+          }}
+        >
+        <button
+          ref={btnRef}
+          type="button"
+          title={item.name}
+          aria-label={`${item.name} — view technical skills`}
+          onPointerEnter={() => {
+            setHovered(true);
+            triggerPulseAndNote();
+          }}
+          onPointerMove={handleTileMove}
+          onPointerLeave={() => {
+            setHovered(false);
+            setPull({ x: 0, y: 0 });
+          }}
+          onClick={() => {
+            triggerPulseAndNote();
+            onInspectSkills();
+          }}
+          className="group relative w-11 h-11 lg:w-12 lg:h-12 rounded-2xl border border-[#D7E2EA]/20 bg-[#121212]/85 backdrop-blur-md flex items-center justify-center text-[#BBCCD7]/80 hover:border-[#D7E2EA]/60 hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer"
+          style={{
+            boxShadow: hovered
+              ? `0 0 24px ${item.accent}35, inset 0 0 12px ${item.accent}18`
+              : undefined,
+          }}
+        >
+          <AnimatePresence>
+            {rippleKey > 0 && (
+              <motion.span
+                key={rippleKey}
+                aria-hidden="true"
+                initial={{ opacity: 0.75, scale: 0.9 }}
+                animate={{ opacity: 0, scale: 1.85 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="pointer-events-none absolute inset-0 rounded-2xl border"
+                style={{ borderColor: item.accent }}
+              />
+            )}
+          </AnimatePresence>
+
+          <span
+            className="relative z-10 transition-colors duration-200"
+            style={{ color: hovered ? item.accent : undefined }}
+          >
+            {item.icon}
+          </span>
+
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full bg-[#0C0C0C]/95 border border-[#D7E2EA]/25 text-[10px] font-medium uppercase tracking-widest text-[#D7E2EA] whitespace-nowrap transition-all duration-150 ${
+              side === 'left' ? 'left-full ml-2.5' : 'right-full mr-2.5'
+            } ${
+              hovered
+                ? 'opacity-100 translate-x-0'
+                : side === 'left'
+                  ? 'opacity-0 -translate-x-1.5'
+                  : 'opacity-0 translate-x-1.5'
+            }`}
+          >
+            {item.name}
+          </span>
+        </button>
+        </motion.div>
+      </div>
+    </motion.div>
   );
 }

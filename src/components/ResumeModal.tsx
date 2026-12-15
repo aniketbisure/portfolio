@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Download,
@@ -21,7 +22,7 @@ interface ResumeModalProps {
 }
 
 export function ResumeModal({ open, onClose }: ResumeModalProps) {
-  const [viewMode, setViewMode] = useState<'structured' | 'pdf'>('pdf');
+  const [viewMode, setViewMode] = useState<'structured' | 'pdf'>('structured');
   const [zoom, setZoom] = useState<number>(100);
   const [downloading, setDownloading] = useState(false);
   const [downloadNote, setDownloadNote] = useState<string>('');
@@ -56,7 +57,7 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
     window.print();
   };
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       {open && (
         <motion.div
@@ -109,20 +110,6 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
                     type="button"
                     onClick={() => {
                       playTap();
-                      setViewMode('pdf');
-                    }}
-                    className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs uppercase tracking-wider font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                      viewMode === 'pdf'
-                        ? 'bg-[#D7E2EA] text-[#0C0C0C]'
-                        : 'text-[#D7E2EA]/70 hover:text-[#D7E2EA]'
-                    }`}
-                  >
-                    Resume Sheet
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playTap();
                       setViewMode('structured');
                     }}
                     className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs uppercase tracking-wider font-medium transition-colors cursor-pointer whitespace-nowrap ${
@@ -131,7 +118,21 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
                         : 'text-[#D7E2EA]/70 hover:text-[#D7E2EA]'
                     }`}
                   >
-                    Summary
+                    Live ATS View
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTap();
+                      setViewMode('pdf');
+                    }}
+                    className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs uppercase tracking-wider font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      viewMode === 'pdf'
+                        ? 'bg-[#D7E2EA] text-[#0C0C0C]'
+                        : 'text-[#D7E2EA]/70 hover:text-[#D7E2EA]'
+                    }`}
+                  >
+                    Original Scan
                   </button>
                 </div>
 
@@ -163,7 +164,10 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
             )}
 
             {/* Body */}
-            <div className="overflow-y-auto pt-5 pr-1 space-y-6 text-sm font-light leading-relaxed">
+            <div
+              data-lenis-prevent
+              className="dark-scroll overflow-y-auto pt-5 pr-1 space-y-6 text-sm font-light leading-relaxed"
+            >
               {viewMode === 'pdf' ? (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-3 px-1">
@@ -200,7 +204,10 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-[#D7E2EA]/20 bg-[#141414] p-2.5 sm:p-5 overflow-auto max-h-[58dvh] sm:max-h-[65dvh] flex justify-center items-start">
+                  <div
+                    data-lenis-prevent
+                    className="dark-scroll rounded-2xl border border-[#D7E2EA]/20 bg-[#141414] p-2.5 sm:p-5 overflow-auto max-h-[58dvh] sm:max-h-[65dvh] flex justify-center items-start"
+                  >
                     <img
                       src={RESUME_PREVIEW_IMAGE}
                       alt="Aniket Tanaji Bisure Full Stack Developer Resume"
@@ -380,5 +387,81 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
         </motion.div>
       )}
     </AnimatePresence>
+  );
+
+  const rootEl = typeof document !== 'undefined' ? document.getElementById('root') : null;
+  const printSheet = rootEl
+    ? createPortal(
+        <div id="printable-resume-sheet" aria-hidden="true">
+          <div style={{ borderBottom: '2px solid #111', paddingBottom: '10px', marginBottom: '12px' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: 800, textTransform: 'uppercase', margin: 0 }}>
+              Aniket Tanaji Bisure
+            </h1>
+            <p style={{ fontSize: '12px', color: '#333', marginTop: '4px' }}>
+              Full Stack Developer · Ghatkopar, Mumbai, Maharashtra · 9763023224 / 7588244575 · bisureaniket@gmail.com
+            </p>
+            <p style={{ fontSize: '11px', color: '#444', marginTop: '2px' }}>
+              github.com/aniketbisure · linkedin.com/in/aniketbisure
+            </p>
+          </div>
+
+          <div style={{ marginBottom: '12px' }}>
+            <h2 style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', borderBottom: '1px solid #ccc', paddingBottom: '3px', marginBottom: '6px' }}>
+              Career Objective
+            </h2>
+            <p style={{ fontSize: '11.5px', lineHeight: 1.45, color: '#222' }}>
+              Full Stack Developer with 2.4 years of production experience across the MERN stack (JavaScript, TypeScript, React.js, Next.js, Node.js, Express.js) and MySQL/MongoDB. At Tarkik Tech, architected and shipped 20+ backend APIs for an Election Management SaaS serving paying external clients. Currently strengthening TypeScript, automated testing (Jest), and AWS fundamentals while exploring AI-integrated development.
+            </p>
+          </div>
+
+          <div style={{ marginBottom: '12px' }}>
+            <h2 style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', borderBottom: '1px solid #ccc', paddingBottom: '3px', marginBottom: '6px' }}>
+              Technical Skills
+            </h2>
+            <p style={{ fontSize: '11.5px', lineHeight: 1.5, color: '#222' }}>
+              <strong>Languages:</strong> JavaScript, TypeScript, HTML5, CSS3 ·{' '}
+              <strong>Frontend &amp; Mobile:</strong> React.js, Next.js, Tailwind CSS, Electron.js, React Native ·{' '}
+              <strong>Backend:</strong> Node.js, Express.js, Socket.IO, REST API Design ·{' '}
+              <strong>Databases:</strong> MySQL, MongoDB, Redis ·{' '}
+              <strong>DevOps &amp; Cloud:</strong> Docker, GitHub Actions, CI/CD, AWS S3, Render, Vercel, CWP Panel, Postman, Swagger ·{' '}
+              <strong>Security &amp; AI:</strong> JWT, OAuth basics, RBAC, Anthropic Claude API
+            </p>
+          </div>
+
+          <div style={{ marginBottom: '12px' }}>
+            <h2 style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', borderBottom: '1px solid #ccc', paddingBottom: '3px', marginBottom: '6px' }}>
+              Professional Experience — Tarkik Tech (July 2024 – 30 Nov 2026)
+            </h2>
+            <ul style={{ fontSize: '11.5px', lineHeight: 1.45, color: '#222', paddingLeft: '14px', marginBottom: '8px' }}>
+              <li>Engineered 3+ full-stack applications for 500+ users across 5 client tenants using JavaScript, Node.js, Express.js, MySQL, and MongoDB.</li>
+              <li>Implemented JWT authentication and role-based access control (RBAC), and documented REST APIs for frontend and mobile integration.</li>
+              <li>Managed backend deployment and hosting, and contributed to backend development as part of a 4-person Agile team.</li>
+            </ul>
+            <p style={{ fontSize: '11.5px', lineHeight: 1.45, color: '#222', marginBottom: '4px' }}>
+              <strong>Election Management SaaS (Jul 2024 – Jan 2025):</strong> Multi-tenant backend supporting Admin, Distributor, and Candidate roles across 5+ client tenants, Next.js admin panel, and isolated MySQL schemas.
+            </p>
+            <p style={{ fontSize: '11.5px', lineHeight: 1.45, color: '#222' }}>
+              <strong>Design 11/23 Festival Poster Design App (Feb 2025 – Nov 2026):</strong> Cross-platform poster design app with template library, drag/resize/layer canvas, image filters, branded business footer, AWS S3 storage, and social export.
+            </p>
+          </div>
+
+          <div>
+            <h2 style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', borderBottom: '1px solid #ccc', paddingBottom: '3px', marginBottom: '6px' }}>
+              Education (Jun 2021 – Mar 2024)
+            </h2>
+            <p style={{ fontSize: '11.5px', color: '#222' }}>
+              <strong>Yashwantrao Chavan Institute of Science</strong> — B.Sc. in Computer Science · Satara, Maharashtra
+            </p>
+          </div>
+        </div>,
+        rootEl
+      )
+    : null;
+
+  return (
+    <>
+      {modalContent}
+      {printSheet}
+    </>
   );
 }

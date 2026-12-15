@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
+import {
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+  useVelocity,
+} from 'motion/react';
 
 interface StackTile {
   label: string;
@@ -78,40 +85,27 @@ const TRIPLED_ROW_2 = [...ROW_2_ITEMS, ...ROW_2_ITEMS, ...ROW_2_ITEMS];
 
 export function MarqueeSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const [offset, setOffset] = useState(0);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
 
-  useEffect(() => {
-    const updateOffset = () => {
-      const el = sectionRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const sectionTop = rect.top + window.scrollY;
-      const nextOffset = (window.scrollY - sectionTop + window.innerHeight) * 0.3;
-      setOffset(nextOffset);
-    };
-
-    updateOffset();
-    window.addEventListener('scroll', updateOffset, { passive: true });
-    window.addEventListener('resize', updateOffset, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', updateOffset);
-      window.removeEventListener('resize', updateOffset);
-    };
-  }, []);
+  const row1X = useTransform(scrollYProgress, [0, 1], [-260, 180]);
+  const row2X = useTransform(scrollYProgress, [0, 1], [180, -260]);
+  const scrollVelocity = useVelocity(scrollYProgress);
+  const rawSkew = useTransform(scrollVelocity, [-1.5, 0, 1.5], [3, 0, -3]);
+  const skewX = useSpring(rawSkew, { stiffness: 280, damping: 28, mass: 0.4 });
 
   return (
     <section
       ref={sectionRef}
-      className="bg-[#0C0C0C] pt-10 sm:pt-14 md:pt-16 pb-6 sm:pb-8 overflow-hidden"
+      className="bg-[#0C0C0C] pt-8 sm:pt-10 md:pt-12 pb-4 sm:pb-6 overflow-hidden"
     >
       <div className="flex flex-col items-center gap-3">
         {/* Row 1: moves RIGHT on scroll */}
-        <div
-          className="flex gap-3 w-max"
-          style={{
-            transform: `translateX(${offset - 200}px)`,
-            willChange: 'transform',
-          }}
+        <motion.div
+          className="flex gap-3 w-max will-change-transform"
+          style={{ x: row1X, skewX }}
         >
           {TRIPLED_ROW_1.map((item, idx) => (
             <div
@@ -133,15 +127,12 @@ export function MarqueeSection() {
               </div>
             </div>
           ))}
-        </div>
+        </motion.div>
 
         {/* Row 2: moves LEFT on scroll */}
-        <div
-          className="flex gap-3 w-max"
-          style={{
-            transform: `translateX(${-(offset - 200)}px)`,
-            willChange: 'transform',
-          }}
+        <motion.div
+          className="flex gap-3 w-max will-change-transform"
+          style={{ x: row2X, skewX }}
         >
           {TRIPLED_ROW_2.map((item, idx) => (
             <div
@@ -163,7 +154,7 @@ export function MarqueeSection() {
               </div>
             </div>
           ))}
-        </div>
+        </motion.div>
       </div>
     </section>
   );

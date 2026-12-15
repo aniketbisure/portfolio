@@ -1,1 +1,1 @@
-export function initLivingPortrait(): void;
+export function initLivingPortrait(): () => void;

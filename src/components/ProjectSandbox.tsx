@@ -9,7 +9,8 @@ import {
   ShieldCheck,
   SlidersHorizontal,
 } from 'lucide-react';
-import { playSuccess, playTap } from '../utils/soundEngine';
+import { motion } from 'motion/react';
+import { playKeyTick, playSuccess, playTap } from '../utils/soundEngine';
 
 type RoleId = 'admin' | 'distributor' | 'candidate';
 type TenantId = 'ward14' | 'northzone';
@@ -102,13 +103,20 @@ export function ElectionRbacSandbox() {
                     playTap();
                     setRole(item);
                   }}
-                  className={`py-2 px-2 rounded-full text-[11px] uppercase tracking-wider font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`relative py-2 px-2 rounded-full text-[11px] uppercase tracking-wider font-medium transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-[#D7E2EA] text-[#0C0C0C]'
+                      ? 'text-[#0C0C0C]'
                       : 'text-[#D7E2EA]/65 hover:text-[#D7E2EA]'
                   }`}
                 >
-                  {item}
+                  {active && (
+                    <motion.span
+                      layoutId="rbacRolePill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-[#D7E2EA]"
+                    />
+                  )}
+                  <span className="relative z-10">{item}</span>
                 </button>
               );
             })}
@@ -119,7 +127,7 @@ export function ElectionRbacSandbox() {
           <span className="block text-[11px] uppercase tracking-widest text-[#D7E2EA]/50 mb-2">
             Isolated Client Tenant
           </span>
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-[#0C0C0C] border border-[#D7E2EA]/15">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 p-1 rounded-2xl sm:rounded-full bg-[#0C0C0C] border border-[#D7E2EA]/15">
             {(['ward14', 'northzone'] as TenantId[]).map((id) => {
               const active = tenant === id;
               return (
@@ -378,7 +386,7 @@ export function PosterStudioSandbox() {
               <span className="block text-[11px] uppercase tracking-widest text-[#D7E2EA]/50 mb-2">
                 Template Category
               </span>
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-[#0C0C0C] border border-[#D7E2EA]/15">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 p-1 rounded-2xl sm:rounded-full bg-[#0C0C0C] border border-[#D7E2EA]/15">
                 {POSTER_PRESETS.map((preset) => {
                   const active = preset.id === presetId;
                   return (
@@ -386,13 +394,20 @@ export function PosterStudioSandbox() {
                       key={preset.id}
                       type="button"
                       onClick={() => selectPreset(preset)}
-                      className={`py-2 px-2 rounded-full text-[11px] uppercase tracking-wider font-medium transition-colors cursor-pointer truncate ${
+                      className={`relative py-2 px-2 rounded-full text-[11px] uppercase tracking-wider font-medium transition-colors cursor-pointer truncate ${
                         active
-                          ? 'bg-[#D7E2EA] text-[#0C0C0C]'
+                          ? 'text-[#0C0C0C]'
                           : 'text-[#D7E2EA]/65 hover:text-[#D7E2EA]'
                       }`}
                     >
-                      {preset.label}
+                      {active && (
+                        <motion.span
+                          layoutId="posterPresetPill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 rounded-full bg-[#D7E2EA]"
+                        />
+                      )}
+                      <span className="relative z-10">{preset.label}</span>
                     </button>
                   );
                 })}
@@ -411,7 +426,10 @@ export function PosterStudioSandbox() {
                 type="text"
                 maxLength={48}
                 value={headline}
-                onChange={(e) => setHeadline(e.target.value)}
+                onChange={(e) => {
+                  playKeyTick();
+                  setHeadline(e.target.value);
+                }}
                 className="w-full rounded-xl bg-[#0C0C0C] border border-[#D7E2EA]/20 px-3.5 py-2 text-sm text-[#D7E2EA] focus:outline-none focus:border-[#BBCCD7]"
               />
             </div>
@@ -428,7 +446,10 @@ export function PosterStudioSandbox() {
                 type="text"
                 maxLength={85}
                 value={subline}
-                onChange={(e) => setSubline(e.target.value)}
+                onChange={(e) => {
+                  playKeyTick();
+                  setSubline(e.target.value);
+                }}
                 className="w-full rounded-xl bg-[#0C0C0C] border border-[#D7E2EA]/20 px-3.5 py-2 text-sm text-[#D7E2EA] focus:outline-none focus:border-[#BBCCD7]"
               />
             </div>
@@ -446,7 +467,10 @@ export function PosterStudioSandbox() {
                   type="text"
                   maxLength={36}
                   value={brandName}
-                  onChange={(e) => setBrandName(e.target.value)}
+                  onChange={(e) => {
+                    playKeyTick();
+                    setBrandName(e.target.value);
+                  }}
                   className="w-full rounded-xl bg-[#0C0C0C] border border-[#D7E2EA]/20 px-3.5 py-2 text-sm text-[#D7E2EA] focus:outline-none focus:border-[#BBCCD7]"
                 />
               </div>
@@ -455,7 +479,7 @@ export function PosterStudioSandbox() {
                 <span className="block text-[11px] uppercase tracking-widest text-[#D7E2EA]/50 mb-1.5">
                   Accent &amp; Footer
                 </span>
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0C0C0C] border border-[#D7E2EA]/20 px-3 py-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0C0C0C] border border-[#D7E2EA]/20 px-3 py-2">
                   <div className="flex items-center gap-1.5">
                     {['#F5B841', '#7DD3FC', '#86EFAC', '#F472B6'].map((swatch) => (
                       <button
@@ -615,7 +639,7 @@ export function EngineeringNotes({ projectNumber }: { projectNumber: string }) {
                 aria-expanded={isOpen}
                 className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
               >
-                <span className="text-sm font-medium text-[#D7E2EA]">
+                <span className="text-sm font-medium text-[#D7E2EA] min-w-0">
                   {note.title}
                 </span>
                 <ChevronDown

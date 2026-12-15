@@ -45,7 +45,7 @@ export function FadeIn({
       id={id}
       initial={{ opacity: 0, x, y }}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
-      viewport={{ once: true, margin: '50px', amount: 0 }}
+      viewport={{ once: true, margin: '120px 0px', amount: 0 }}
       transition={{
         duration,
         delay,

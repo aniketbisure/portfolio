@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { motion, type MotionValue, useScroll, useTransform } from 'motion/react';
-import { FadeIn } from './FadeIn';
 import { LiveProjectButton } from './LiveProjectButton';
+import { ParallaxMedia, SplitReveal } from './ScrollMotionPrimitives';
+import { TiltCard } from './TiltCard';
 import { playTap } from '../utils/soundEngine';
 
 export interface ProjectTab {
@@ -166,13 +167,13 @@ function ProjectCard({
   const scale = useTransform(progress, [rangeStart, 1], [1, targetScale]);
 
   return (
-    <div className="md:sticky md:top-20 lg:top-24 flex items-start justify-center">
+    <div
+      className="lg:sticky flex items-start justify-center"
+      style={{ top: `${88 + index * 24}px` }}
+    >
       <motion.article
-        style={{
-          scale,
-          top: `${index * 28}px`,
-        }}
-        className="relative w-full max-w-6xl rounded-[28px] sm:rounded-[44px] md:rounded-[56px] border-2 border-[#D7E2EA] bg-[#0C0C0C] p-4 sm:p-6 md:p-8 origin-top"
+        style={{ scale }}
+        className="relative w-full max-w-6xl min-w-0 rounded-[28px] sm:rounded-[44px] md:rounded-[56px] border-2 border-[#D7E2EA] bg-[#0C0C0C] p-4 sm:p-6 md:p-8 origin-top"
       >
         {/* Top Row */}
         <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
@@ -233,13 +234,20 @@ function ProjectCard({
                         playTap();
                         setActiveTabId(tab.id);
                       }}
-                      className={`py-1.5 px-1.5 sm:px-3 rounded-full text-[10px] sm:text-xs uppercase tracking-wider font-medium transition-colors cursor-pointer truncate ${
+                      className={`relative py-1.5 px-1 sm:px-3 rounded-full text-[9.5px] sm:text-xs uppercase tracking-wider font-medium transition-colors cursor-pointer truncate ${
                         isActive
-                          ? 'bg-[#D7E2EA] text-[#0C0C0C]'
+                          ? 'text-[#0C0C0C]'
                           : 'text-[#D7E2EA]/65 hover:text-[#D7E2EA]'
                       }`}
                     >
-                      {tab.label}
+                      {isActive && (
+                        <motion.span
+                          layoutId={`projectCardTab-${project.number}`}
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 rounded-full bg-[#D7E2EA]"
+                        />
+                      )}
+                      <span className="relative z-10">{tab.label}</span>
                     </button>
                   );
                 })}
@@ -261,23 +269,31 @@ function ProjectCard({
           </div>
 
           {/* Right 58% Visual UI Product Mockup */}
-          <button
-            type="button"
-            onClick={() => {
-              playTap();
-              onSelectProject(project);
-            }}
-            aria-label={`Inspect ${project.name} UI mockup`}
-            className="block w-full aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[340px] overflow-hidden rounded-[22px] sm:rounded-[36px] bg-[#141414] border border-[#D7E2EA]/15 cursor-pointer group focus-visible:outline-2 focus-visible:outline-white"
+          <TiltCard
+            maxTilt={3.5}
+            className="rounded-[22px] sm:rounded-[36px] lg:h-full lg:min-h-[340px]"
           >
-            <img
-              src={project.mockupImage}
-              alt={`${project.name} interface mockup`}
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-            />
-          </button>
+            <button
+              type="button"
+              data-cursor="Inspect"
+              onClick={() => {
+                playTap();
+                onSelectProject(project);
+              }}
+              aria-label={`Inspect ${project.name} UI mockup`}
+              className="block w-full aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[340px] overflow-hidden rounded-[22px] sm:rounded-[36px] bg-[#141414] border border-[#D7E2EA]/15 cursor-pointer group focus-visible:outline-2 focus-visible:outline-white"
+            >
+              <ParallaxMedia className="w-full h-full" shift={16}>
+                <img
+                  src={project.mockupImage}
+                  alt={`${project.name} interface mockup`}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+              </ParallaxMedia>
+            </button>
+          </TiltCard>
         </div>
       </motion.article>
     </div>
@@ -298,16 +314,16 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
   return (
     <section
       id="projects"
-      className="bg-[#0C0C0C] rounded-t-[32px] sm:rounded-t-[50px] md:rounded-t-[60px] -mt-10 sm:-mt-12 md:-mt-14 relative z-10 px-4 sm:px-8 md:px-10 pt-14 sm:pt-18 md:pt-22 pb-14 sm:pb-20"
+      className="bg-[#0C0C0C] rounded-t-[32px] sm:rounded-t-[50px] md:rounded-t-[60px] -mt-10 sm:-mt-12 md:-mt-14 relative z-10 px-4 sm:px-8 md:px-10 pt-10 sm:pt-12 md:pt-14 pb-10 sm:pb-14"
     >
-      <FadeIn delay={0} y={40}>
+      <SplitReveal className="mb-6 sm:mb-8 md:mb-10">
         <h2
-          className="hero-heading font-black uppercase leading-none tracking-tight text-center mb-8 sm:mb-12 md:mb-14"
+          className="hero-heading font-black uppercase leading-none tracking-tight text-center"
           style={{ fontSize: 'clamp(2.5rem, 11vw, 150px)' }}
         >
           Projects
         </h2>
-      </FadeIn>
+      </SplitReveal>
 
       <div ref={containerRef} className="relative space-y-6 md:space-y-8">
         {PROJECTS.map((project, index) => (

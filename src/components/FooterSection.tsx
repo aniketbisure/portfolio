@@ -12,6 +12,7 @@ import {
   Phone,
 } from 'lucide-react';
 import { playSuccess, playTap } from '../utils/soundEngine';
+import { smoothScrollTo } from '../utils/smoothScroll';
 
 interface FooterSectionProps {
   onOpenContact: () => void;
@@ -48,17 +49,16 @@ export function FooterSection({
   };
 
   const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    smoothScrollTo(id);
   };
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    smoothScrollTo(0);
   };
 
   return (
-    <footer className="relative z-20 bg-[#0C0C0C] border-t border-[#D7E2EA]/15 px-5 sm:px-8 md:px-10 pt-12 sm:pt-16 pb-10 sm:pb-12 text-[#D7E2EA]">
-      <div className="max-w-6xl mx-auto flex flex-col gap-8 sm:gap-10">
+    <footer className="relative z-20 bg-[#0C0C0C] border-t border-[#D7E2EA]/15 px-5 sm:px-8 md:px-10 pt-10 sm:pt-12 pb-8 sm:pb-10 text-[#D7E2EA]">
+      <div className="max-w-6xl mx-auto flex flex-col gap-7 sm:gap-9">
         {/* Top Row: Identity + Primary Actions */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-8">
           <div className="min-w-0">

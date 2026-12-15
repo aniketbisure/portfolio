@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Github, Linkedin, Search, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Disc3, Github, Linkedin, Music, Search, Volume1, Volume2, VolumeX } from 'lucide-react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ContactButton } from './ContactButton';
 import { FadeIn } from './FadeIn';
 import { Magnet } from './Magnet';
@@ -10,11 +11,21 @@ import {
   TechIconTile,
 } from './HeroTechVisuals';
 import {
-  isSoundMuted,
+  BGM_TRACK_TITLE,
+  getBgmState,
+  subscribeBgmState,
+  toggleBgm,
+  type BgmState,
+} from '../utils/bgmEngine';
+import {
+  cycleSoundMode,
+  getSoundMode,
   playTap,
-  subscribeSoundState,
-  toggleSoundMuted,
+  playTechNote,
+  subscribeSoundMode,
+  type SoundMode,
 } from '../utils/soundEngine';
+import { smoothScrollTo } from '../utils/smoothScroll';
 
 interface HeroSectionProps {
   onOpenContact: () => void;
@@ -27,23 +38,36 @@ export function HeroSection({
   onOpenResume,
   onOpenCommand,
 }: HeroSectionProps) {
-  const [muted, setMuted] = useState<boolean>(() => isSoundMuted());
+  const heroRef = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
+  const [soundMode, setSoundMode] = useState<SoundMode>(() => getSoundMode());
+  const [bgmState, setBgmState] = useState<BgmState>(() => getBgmState());
+
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const stageY = useTransform(scrollYProgress, [0, 1], [0, 48]);
+  const stageScale = useTransform(scrollYProgress, [0, 1], [1, 0.96]);
 
   useEffect(() => {
-    return subscribeSoundState(setMuted);
+    const unsubSound = subscribeSoundMode(setSoundMode);
+    const unsubBgm = subscribeBgmState(setBgmState);
+    return () => {
+      unsubSound();
+      unsubBgm();
+    };
   }, []);
 
   const scrollToSection = (id: string) => {
     playTap();
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
+    smoothScrollTo(id);
   };
 
   return (
     <section
-      className="min-h-[100dvh] lg:h-screen flex flex-col justify-between relative"
+      ref={heroRef}
+      className="min-h-[100dvh] flex flex-col justify-between relative"
       style={{ overflowX: 'clip' }}
     >
       {/* Top Header + Massive Display Heading */}
@@ -103,24 +127,62 @@ export function HeroSection({
               </button>
               <button
                 type="button"
-                onClick={() => toggleSoundMuted()}
-                aria-label={muted ? 'Enable UI sound effects' : 'Mute UI sound effects'}
-                title={muted ? 'Sound Off' : 'Sound On'}
+                data-bgm-control="true"
+                onClick={() => void toggleBgm()}
+                aria-label={
+                  bgmState.playing
+                    ? `Pause background music: ${BGM_TRACK_TITLE} at 40% volume`
+                    : `Play background music: ${BGM_TRACK_TITLE} at 40% volume`
+                }
+                aria-pressed={bgmState.playing}
+                title={
+                  bgmState.playing
+                    ? `Music Playing (40%): ${BGM_TRACK_TITLE} — Click to Pause`
+                    : `Music Paused (40%): ${BGM_TRACK_TITLE} — Click to Play`
+                }
+                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                  bgmState.playing
+                    ? 'border-[#BBCCD7]/70 bg-[#1B2227]/80 text-white'
+                    : 'border-[#D7E2EA]/25 text-[#D7E2EA]/65 hover:text-white hover:border-[#D7E2EA]/60'
+                }`}
+              >
+                {bgmState.playing ? (
+                  <Disc3 className="w-3.5 h-3.5 text-[#BBCCD7] animate-[spin_5s_linear_infinite] motion-reduce:animate-none" />
+                ) : (
+                  <Music className="w-3.5 h-3.5" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => cycleSoundMode()}
+                aria-label={`Sound mode: ${soundMode}. Click to switch`}
+                title={
+                  soundMode === 'muted'
+                    ? 'Sound: Off (Click for Synth FX)'
+                    : soundMode === 'synth'
+                      ? 'Sound: Synth FX (Click for Minimal)'
+                      : 'Sound: Minimal (Click to Mute)'
+                }
                 className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[#D7E2EA]/25 flex items-center justify-center text-[#D7E2EA]/75 hover:text-white hover:border-[#D7E2EA]/60 transition-colors cursor-pointer"
               >
-                {muted ? (
+                {soundMode === 'muted' ? (
                   <VolumeX className="w-3.5 h-3.5" />
-                ) : (
+                ) : soundMode === 'synth' ? (
                   <Volume2 className="w-3.5 h-3.5 text-[#BBCCD7]" />
+                ) : (
+                  <Volume1 className="w-3.5 h-3.5 text-[#BBCCD7]" />
                 )}
               </button>
             </div>
           </div>
         </FadeIn>
 
-        <div className="mt-4 sm:mt-5 md:mt-3 px-4">
+        <div className="mt-4 sm:mt-5 md:mt-3 px-3 sm:px-4">
           <FadeIn delay={0.15} y={40}>
-            <h1 className="hero-heading font-black uppercase tracking-tight leading-[0.95] whitespace-nowrap w-full text-center text-[10.5vw] sm:text-[10.8vw] md:text-[11vw] select-none">
+            <h1
+              className="hero-heading font-black uppercase tracking-tight leading-[0.95] whitespace-nowrap w-full text-center select-none"
+              style={{ fontSize: 'clamp(2rem, 10.6vw, 10.5rem)' }}
+            >
               Hi, i&rsquo;m aniket
             </h1>
           </FadeIn>
@@ -128,7 +190,10 @@ export function HeroSection({
       </div>
 
       {/* Centered Floating Interactive Portrait + Resume Visual Stack */}
-      <div className="flex-1 min-h-0 flex flex-col items-center justify-center relative z-10 px-4">
+      <motion.div
+        style={reduced ? undefined : { y: stageY, scale: stageScale }}
+        className="flex-1 min-h-0 flex flex-col items-center justify-center relative z-10 px-4 will-change-transform"
+      >
         <HeroBackdropNodes />
 
         <div className="relative z-10 w-full max-w-5xl flex items-center justify-center gap-6 lg:gap-14 xl:gap-20">
@@ -145,7 +210,7 @@ export function HeroSection({
             ))}
           </div>
 
-          <div className="hero-portrait-wrap" id="magnetWrap">
+          <div className="hero-portrait-wrap" id="magnetWrap" data-cursor="Drag">
             <FadeIn
               delay={0.6}
               y={30}
@@ -183,23 +248,23 @@ export function HeroSection({
 
         {/* Compact Tech Icon Strip on Mobile */}
         <div className="md:hidden relative z-10 flex items-center justify-center gap-2 flex-wrap max-w-[320px] mt-2">
-          {[...LEFT_STACK, ...RIGHT_STACK].map((item) => (
+          {[...LEFT_STACK, ...RIGHT_STACK].map((item, idx) => (
             <button
               key={item.id}
               type="button"
               title={item.name}
               aria-label={`${item.name} — view technical skills`}
               onClick={() => {
-                playTap();
-                scrollToSection('services');
+                playTechNote(idx);
+                smoothScrollTo('services');
               }}
-              className="w-8 h-8 rounded-xl border border-[#D7E2EA]/15 bg-[#121212]/80 flex items-center justify-center text-[#BBCCD7]/80 hover:text-white hover:border-[#D7E2EA]/45 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-xl border border-[#D7E2EA]/15 bg-[#121212]/80 flex items-center justify-center text-[#BBCCD7]/80 hover:text-white hover:border-[#D7E2EA]/45 active:scale-95 transition-all cursor-pointer"
             >
               <span className="scale-[0.82]">{item.icon}</span>
             </button>
           ))}
         </div>
-      </div>
+      </motion.div>
 
       {/* Bottom Bar */}
       <div className="shrink-0 relative z-20 flex flex-col items-center text-center sm:text-left sm:flex-row sm:justify-between sm:items-end gap-4 px-4 sm:px-6 md:px-10 pb-6 sm:pb-8 md:pb-10">
@@ -212,10 +277,10 @@ export function HeroSection({
             Open to Full-Stack Roles · Mumbai &amp; Remote
           </p>
 
-          <div className="flex flex-col items-center sm:flex-row sm:items-end gap-3 sm:gap-5">
+          <div className="flex flex-col items-center sm:items-start lg:flex-row lg:items-end gap-3 lg:gap-5">
             <p
-              className="text-[#D7E2EA] font-light uppercase tracking-wide leading-snug max-w-[290px] sm:max-w-[260px] md:max-w-[340px]"
-              style={{ fontSize: 'clamp(0.75rem, 1.35vw, 1.35rem)' }}
+              className="text-[#D7E2EA] font-light uppercase tracking-wide leading-snug max-w-[300px] sm:max-w-[320px] md:max-w-[360px]"
+              style={{ fontSize: 'clamp(0.75rem, 1.35vw, 1.25rem)' }}
             >
               a full stack developer with 2.4 years building scalable mern &amp; multi-tenant saas apps
             </p>

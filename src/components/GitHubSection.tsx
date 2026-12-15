@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, GitFork, Github, Globe, Star } from 'lucide-react';
+import { motion } from 'motion/react';
 import { FadeIn } from './FadeIn';
+import { SplitReveal } from './ScrollMotionPrimitives';
+import { TiltCard } from './TiltCard';
 import { playTap } from '../utils/soundEngine';
 
 interface GitHubRepo {
@@ -65,17 +68,128 @@ const LANGUAGE_COLORS: Record<string, string> = {
   CSS: '#A78BFA',
 };
 
+const CACHE_KEY = 'aniket_github_cache_v1';
+const CACHE_TTL_MS = 30 * 60 * 1000;
+
+const FALLBACK_PROFILE: GitHubUser = {
+  public_repos: 18,
+  followers: 6,
+  html_url: 'https://github.com/aniketbisure',
+};
+
+const FALLBACK_REPOS: GitHubRepo[] = [
+  {
+    id: 1,
+    name: 'ToyBox-Ecommerce-Application',
+    html_url: 'https://github.com/aniketbisure/ToyBox-Ecommerce-Application',
+    homepage: 'https://toy-box-ecommerce-application.vercel.app',
+    description: CURATED_DESCRIPTIONS['ToyBox-Ecommerce-Application'],
+    language: 'TypeScript',
+    stargazers_count: 1,
+    forks_count: 0,
+    updated_at: '2026-08-15T00:00:00Z',
+    fork: false,
+  },
+  {
+    id: 2,
+    name: 'Split-PDF',
+    html_url: 'https://github.com/aniketbisure/Split-PDF',
+    homepage: 'https://split-pdf-delta.vercel.app',
+    description: CURATED_DESCRIPTIONS['Split-PDF'],
+    language: 'JavaScript',
+    stargazers_count: 1,
+    forks_count: 0,
+    updated_at: '2026-07-10T00:00:00Z',
+    fork: false,
+  },
+  {
+    id: 3,
+    name: 'Mrs.-Maltitai-Pacharne-Website',
+    html_url: 'https://github.com/aniketbisure/Mrs.-Maltitai-Pacharne-Website',
+    homepage: 'https://mrs-maltitai-pacharne-website.vercel.app',
+    description: CURATED_DESCRIPTIONS['Mrs.-Maltitai-Pacharne-Website'],
+    language: 'SCSS',
+    stargazers_count: 0,
+    forks_count: 0,
+    updated_at: '2026-05-20T00:00:00Z',
+    fork: false,
+  },
+  {
+    id: 4,
+    name: 'Savit_Interactive',
+    html_url: 'https://github.com/aniketbisure/Savit_Interactive',
+    homepage: null,
+    description: CURATED_DESCRIPTIONS.Savit_Interactive,
+    language: 'TypeScript',
+    stargazers_count: 0,
+    forks_count: 0,
+    updated_at: '2026-06-12T00:00:00Z',
+    fork: false,
+  },
+  {
+    id: 5,
+    name: 'trrip_task',
+    html_url: 'https://github.com/aniketbisure/trrip_task',
+    homepage: null,
+    description: CURATED_DESCRIPTIONS.trrip_task,
+    language: 'TypeScript',
+    stargazers_count: 0,
+    forks_count: 0,
+    updated_at: '2026-06-01T00:00:00Z',
+    fork: false,
+  },
+  {
+    id: 6,
+    name: 'Reverse_Engineering_kit-',
+    html_url: 'https://github.com/aniketbisure/Reverse_Engineering_kit-',
+    homepage: null,
+    description: CURATED_DESCRIPTIONS['Reverse_Engineering_kit-'],
+    language: 'TypeScript',
+    stargazers_count: 0,
+    forks_count: 0,
+    updated_at: '2026-04-18T00:00:00Z',
+    fork: false,
+  },
+];
+
 export function GitHubSection() {
   const [repos, setRepos] = useState<GitHubRepo[]>([]);
   const [profile, setProfile] = useState<GitHubUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [isFallback, setIsFallback] = useState(false);
   const [filterMode, setFilterMode] = useState<'all' | 'live'>('all');
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadGitHub() {
+      try {
+        const cachedRaw = localStorage.getItem(CACHE_KEY);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw) as {
+            ts?: number;
+            profile?: GitHubUser;
+            repos?: GitHubRepo[];
+          };
+          if (
+            typeof cached.ts === 'number' &&
+            Date.now() - cached.ts < CACHE_TTL_MS &&
+            Array.isArray(cached.repos) &&
+            cached.repos.length > 0
+          ) {
+            if (!cancelled) {
+              if (cached.profile) setProfile(cached.profile);
+              setRepos(cached.repos);
+              setLoading(false);
+            }
+            return;
+          }
+        }
+      } catch {
+        // ignore cache read errors
+      }
+
       try {
         const [userRes, reposRes] = await Promise.all([
           fetch('https://api.github.com/users/aniketbisure'),
@@ -93,17 +207,20 @@ export function GitHubSection() {
         const repoData: GitHubRepo[] = Array.isArray(rawRepos) ? rawRepos : [];
 
         if (!cancelled) {
-          if (
+          const nextProfile: GitHubUser | null =
             typeof userData?.public_repos === 'number' &&
             typeof userData?.followers === 'number'
-          ) {
-            setProfile({
-              public_repos: userData.public_repos,
-              followers: userData.followers,
-              html_url:
-                toSafeExternalUrl(userData.html_url) ??
-                'https://github.com/aniketbisure',
-            });
+              ? {
+                  public_repos: userData.public_repos,
+                  followers: userData.followers,
+                  html_url:
+                    toSafeExternalUrl(userData.html_url) ??
+                    'https://github.com/aniketbisure',
+                }
+              : null;
+
+          if (nextProfile) {
+            setProfile(nextProfile);
           }
 
           const filtered = repoData
@@ -125,12 +242,30 @@ export function GitHubSection() {
             })
             .slice(0, 6);
 
-          setRepos(filtered.length ? filtered : repoData.slice(0, 6));
+          const finalRepos = filtered.length ? filtered : repoData.slice(0, 6);
+          setRepos(finalRepos);
+          setIsFallback(false);
           setLoading(false);
+
+          try {
+            localStorage.setItem(
+              CACHE_KEY,
+              JSON.stringify({
+                ts: Date.now(),
+                profile: nextProfile,
+                repos: finalRepos,
+              })
+            );
+          } catch {
+            // ignore storage quota errors
+          }
         }
       } catch {
         if (!cancelled) {
-          setError(true);
+          setProfile(FALLBACK_PROFILE);
+          setRepos(FALLBACK_REPOS);
+          setIsFallback(true);
+          setError(false);
           setLoading(false);
         }
       }
@@ -181,21 +316,23 @@ export function GitHubSection() {
   return (
     <section
       id="github"
-      className="bg-[#0C0C0C] px-5 sm:px-8 md:px-10 pt-4 pb-14 sm:pb-20 relative z-10"
+      className="bg-[#0C0C0C] px-5 sm:px-8 md:px-10 pt-2 pb-10 sm:pb-14 relative z-10"
     >
       <div className="max-w-6xl mx-auto">
         <FadeIn
           delay={0}
           y={30}
-          className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8 sm:mb-10 pb-6 border-b border-[#D7E2EA]/15"
+          className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-6 sm:mb-8 pb-5 border-b border-[#D7E2EA]/15"
         >
           <div>
             <p className="text-xs uppercase tracking-widest text-[#D7E2EA]/55 mb-2">
               Open Source &amp; Deployed Builds
             </p>
-            <h2 className="hero-heading text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight leading-none">
-              GitHub Activity
-            </h2>
+            <SplitReveal>
+              <h2 className="hero-heading text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight leading-none">
+                GitHub Activity
+              </h2>
+            </SplitReveal>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 sm:gap-6">
@@ -208,6 +345,12 @@ export function GitHubSection() {
                 <span className="tabular-nums">
                   {profile.followers} Followers
                 </span>
+                {isFallback && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-[#BBCCD7]">Cached Snapshot</span>
+                  </>
+                )}
               </div>
             )}
 
@@ -257,20 +400,29 @@ export function GitHubSection() {
               </div>
             )}
 
-            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#121212] border border-[#D7E2EA]/15 self-start sm:self-auto">
+            <div className="inline-flex flex-wrap sm:flex-nowrap max-w-full items-center gap-1 p-1 rounded-2xl sm:rounded-full bg-[#121212] border border-[#D7E2EA]/15 self-start sm:self-auto">
               <button
                 type="button"
                 onClick={() => {
                   playTap();
                   setFilterMode('all');
                 }}
-                className={`px-3.5 py-1.5 rounded-full text-[11px] uppercase tracking-wider font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                className={`relative px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] uppercase tracking-wider font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   filterMode === 'all'
-                    ? 'bg-[#D7E2EA] text-[#0C0C0C]'
+                    ? 'text-[#0C0C0C]'
                     : 'text-[#D7E2EA]/65 hover:text-white'
                 }`}
               >
-                All Highlighted ({repos.length})
+                {filterMode === 'all' && (
+                  <motion.span
+                    layoutId="githubFilterPill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-[#D7E2EA]"
+                  />
+                )}
+                <span className="relative z-10">
+                  All Highlighted ({repos.length})
+                </span>
               </button>
               <button
                 type="button"
@@ -278,13 +430,20 @@ export function GitHubSection() {
                   playTap();
                   setFilterMode('live');
                 }}
-                className={`px-3.5 py-1.5 rounded-full text-[11px] uppercase tracking-wider font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                className={`relative px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] uppercase tracking-wider font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   filterMode === 'live'
-                    ? 'bg-[#D7E2EA] text-[#0C0C0C]'
+                    ? 'text-[#0C0C0C]'
                     : 'text-[#D7E2EA]/65 hover:text-white'
                 }`}
               >
-                Live Deployments
+                {filterMode === 'live' && (
+                  <motion.span
+                    layoutId="githubFilterPill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-[#D7E2EA]"
+                  />
+                )}
+                <span className="relative z-10">Live Deployments</span>
               </button>
             </div>
           </div>
@@ -341,7 +500,14 @@ export function GitHubSection() {
 
               return (
                 <FadeIn key={repo.id} delay={idx * 0.06} y={20} className="min-w-0">
-                  <div className="h-full rounded-[22px] sm:rounded-[28px] border border-[#D7E2EA]/15 bg-[#121212] p-5 sm:p-6 flex flex-col justify-between gap-5 hover:border-[#D7E2EA]/45 transition-colors min-w-0">
+                  <TiltCard
+                    maxTilt={4}
+                    className="h-full rounded-[22px] sm:rounded-[28px]"
+                  >
+                    <div
+                      data-cursor="Open"
+                      className="h-full rounded-[22px] sm:rounded-[28px] border border-[#D7E2EA]/15 bg-[#121212] p-5 sm:p-6 flex flex-col justify-between gap-5 hover:border-[#D7E2EA]/45 transition-colors min-w-0"
+                    >
                     <div className="min-w-0">
                       <div className="flex items-start justify-between gap-3 mb-2 min-w-0">
                         <a
@@ -402,6 +568,7 @@ export function GitHubSection() {
                       </div>
                     </div>
                   </div>
+                  </TiltCard>
                 </FadeIn>
               );
             })}

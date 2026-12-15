@@ -1,12 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Search, Volume2, VolumeX } from 'lucide-react';
+import { Disc3, Music, Search, Volume1, Volume2, VolumeX } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  isSoundMuted,
+  BGM_TRACK_TITLE,
+  getBgmState,
+  subscribeBgmState,
+  toggleBgm,
+  type BgmState,
+} from '../utils/bgmEngine';
+import {
+  cycleSoundMode,
+  getSoundMode,
   playTap,
-  subscribeSoundState,
-  toggleSoundMuted,
+  subscribeSoundMode,
+  type SoundMode,
 } from '../utils/soundEngine';
+import { smoothScrollTo } from '../utils/smoothScroll';
 
 interface FloatingNavProps {
   onOpenResume: () => void;
@@ -28,10 +37,16 @@ export function FloatingNav({
 }: FloatingNavProps) {
   const [visible, setVisible] = useState(false);
   const [activeId, setActiveId] = useState<string>('about');
-  const [muted, setMuted] = useState<boolean>(() => isSoundMuted());
+  const [soundMode, setSoundMode] = useState<SoundMode>(() => getSoundMode());
+  const [bgmState, setBgmState] = useState<BgmState>(() => getBgmState());
 
   useEffect(() => {
-    return subscribeSoundState(setMuted);
+    const unsubSound = subscribeSoundMode(setSoundMode);
+    const unsubBgm = subscribeBgmState(setBgmState);
+    return () => {
+      unsubSound();
+      unsubBgm();
+    };
   }, []);
 
   useEffect(() => {
@@ -65,8 +80,7 @@ export function FloatingNav({
 
   const scrollTo = (id: string) => {
     playTap();
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    smoothScrollTo(id);
   };
 
   return (
@@ -78,9 +92,9 @@ export function FloatingNav({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -18 }}
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed top-3 sm:top-4 left-1/2 -translate-x-1/2 z-40 max-w-[96vw]"
+          className="fixed top-3 sm:top-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-16px)]"
         >
-          <div className="flex items-center gap-0.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-[#0C0C0C]/90 backdrop-blur-md border border-[#D7E2EA]/25 shadow-xl">
+          <div className="flex items-center gap-0.5 sm:gap-2 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-[#0C0C0C]/90 backdrop-blur-md border border-[#D7E2EA]/25 shadow-xl overflow-x-auto max-w-full">
             {NAV_SECTIONS.map((item) => {
               const active = activeId === item.id;
               return (
@@ -88,7 +102,7 @@ export function FloatingNav({
                   key={item.id}
                   type="button"
                   onClick={() => scrollTo(item.id)}
-                  className={`px-2 sm:px-3 py-1.5 rounded-full text-[10px] sm:text-xs uppercase tracking-wider font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-1.5 sm:px-3 py-1.5 rounded-full text-[9.5px] sm:text-xs uppercase tracking-wider font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     item.id === 'github' ? 'hidden sm:inline-flex' : ''
                   } ${
                     active
@@ -107,7 +121,7 @@ export function FloatingNav({
                 playTap();
                 onOpenResume();
               }}
-              className="px-2 sm:px-3 py-1.5 rounded-full text-[10px] sm:text-xs uppercase tracking-wider font-medium text-[#D7E2EA]/75 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-1.5 sm:px-3 py-1.5 rounded-full text-[9.5px] sm:text-xs uppercase tracking-wider font-medium text-[#D7E2EA]/75 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Resume
             </button>
@@ -127,15 +141,51 @@ export function FloatingNav({
 
             <button
               type="button"
-              onClick={() => toggleSoundMuted()}
-              aria-label={muted ? 'Enable interface sounds' : 'Mute interface sounds'}
-              title={muted ? 'Sound Off' : 'Sound On'}
+              data-bgm-control="true"
+              onClick={() => void toggleBgm()}
+              aria-label={
+                bgmState.playing
+                  ? `Pause background music: ${BGM_TRACK_TITLE} at 40% volume`
+                  : `Play background music: ${BGM_TRACK_TITLE} at 40% volume`
+              }
+              aria-pressed={bgmState.playing}
+              title={
+                bgmState.playing
+                  ? `Music Playing (40%): ${BGM_TRACK_TITLE} — Click to Pause`
+                  : `Music Paused (40%): ${BGM_TRACK_TITLE} — Click to Play`
+              }
+              className={`p-1.5 rounded-full transition-colors shrink-0 cursor-pointer ${
+                bgmState.playing
+                  ? 'text-white bg-[#D7E2EA]/15'
+                  : 'text-[#D7E2EA]/65 hover:text-white hover:bg-[#D7E2EA]/10'
+              }`}
+            >
+              {bgmState.playing ? (
+                <Disc3 className="w-3.5 h-3.5 text-[#BBCCD7] animate-[spin_5s_linear_infinite] motion-reduce:animate-none" />
+              ) : (
+                <Music className="w-3.5 h-3.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => cycleSoundMode()}
+              aria-label={`Sound mode: ${soundMode}. Click to switch`}
+              title={
+                soundMode === 'muted'
+                  ? 'Sound: Off (Click for Synth FX)'
+                  : soundMode === 'synth'
+                    ? 'Sound: Synth FX (Click for Minimal)'
+                    : 'Sound: Minimal (Click to Mute)'
+              }
               className="p-1.5 rounded-full text-[#D7E2EA]/75 hover:text-white hover:bg-[#D7E2EA]/10 transition-colors shrink-0 cursor-pointer"
             >
-              {muted ? (
+              {soundMode === 'muted' ? (
                 <VolumeX className="w-3.5 h-3.5" />
-              ) : (
+              ) : soundMode === 'synth' ? (
                 <Volume2 className="w-3.5 h-3.5 text-[#BBCCD7]" />
+              ) : (
+                <Volume1 className="w-3.5 h-3.5 text-[#BBCCD7]" />
               )}
             </button>
 
