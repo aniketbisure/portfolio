@@ -8,6 +8,18 @@
       http-equiv="Content-Security-Policy"
       content="base-uri 'self'; object-src 'none';"
     />
+    <script>
+      window.addEventListener(
+        'error',
+        function (e) {
+          if (e && typeof e.filename === 'string' && e.filename.indexOf('chrome-extension://') === 0) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+          }
+        },
+        true
+      );
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Aniket Bisure – Full Stack Developer (MERN, Next.js, Node.js)</title>
     <meta
