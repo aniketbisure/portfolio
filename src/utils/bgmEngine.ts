@@ -21,9 +21,13 @@ let gestureListenersAttached = false;
 let lifecycleListenersAttached = false;
 let activeMounts = 0;
 
+function isAudible(audio: HTMLAudioElement | null): boolean {
+  return Boolean(audio && !audio.paused && !audio.ended && !audio.muted);
+}
+
 function getSnapshot(): BgmState {
   return {
-    playing: Boolean(audioEl && !audioEl.paused && !audioEl.ended),
+    playing: isAudible(audioEl),
     pausedByUser,
     waitingForGesture,
     volume: BGM_VOLUME,
@@ -43,14 +47,32 @@ function ensureAudio(): HTMLAudioElement | null {
     audio.loop = true;
     audio.preload = 'auto';
     audio.volume = BGM_VOLUME;
+    audio.setAttribute('playsinline', '');
+    audio.setAttribute('webkit-playsinline', '');
+    audio.setAttribute('aria-hidden', 'true');
+    audio.style.display = 'none';
+
+    if (document.body) {
+      document.body.appendChild(audio);
+    }
 
     audio.addEventListener('play', () => {
-      waitingForGesture = false;
-      removeGestureListeners();
+      if (!audio.muted) {
+        waitingForGesture = false;
+        removeGestureListeners();
+      }
       notify();
     });
 
     audio.addEventListener('pause', () => {
+      notify();
+    });
+
+    audio.addEventListener('volumechange', () => {
+      if (!audio.paused && !audio.muted) {
+        waitingForGesture = false;
+        removeGestureListeners();
+      }
       notify();
     });
 
@@ -59,28 +81,44 @@ function ensureAudio(): HTMLAudioElement | null {
     });
 
     audio.addEventListener('canplaythrough', () => {
-      if (!pausedByUser && audio.paused) {
+      if (!pausedByUser && (audio.paused || audio.muted)) {
         void tryStartPlayback();
       }
     });
 
     audioEl = audio;
+  } else if (document.body && !audioEl.isConnected) {
+    document.body.appendChild(audioEl);
   }
   audioEl.volume = BGM_VOLUME;
   return audioEl;
 }
 
+async function prewarmMuted(audio: HTMLAudioElement): Promise<void> {
+  if (pausedByUser || !audio.paused) return;
+  try {
+    audio.muted = true;
+    audio.volume = BGM_VOLUME;
+    await audio.play();
+  } catch {
+    // ignore if even muted play is restricted
+  }
+}
+
 async function tryStartPlayback(): Promise<boolean> {
   const audio = ensureAudio();
   if (!audio || pausedByUser) return false;
+
   audio.muted = false;
   audio.volume = BGM_VOLUME;
+
   if (!audio.paused) {
     waitingForGesture = false;
     removeGestureListeners();
     notify();
     return true;
   }
+
   try {
     await audio.play();
     waitingForGesture = false;
@@ -90,6 +128,7 @@ async function tryStartPlayback(): Promise<boolean> {
   } catch {
     waitingForGesture = true;
     attachGestureListeners();
+    await prewarmMuted(audio);
     notify();
     return false;
   }
@@ -106,6 +145,19 @@ function handleFirstGesture(event: Event) {
   ) {
     return;
   }
+  const audio = ensureAudio();
+  if (!audio) return;
+
+  audio.muted = false;
+  audio.volume = BGM_VOLUME;
+
+  if (!audio.paused) {
+    waitingForGesture = false;
+    removeGestureListeners();
+    notify();
+    return;
+  }
+
   void tryStartPlayback();
 }
 
@@ -113,7 +165,7 @@ function handleLifecycleRetry() {
   if (pausedByUser) return;
   if (typeof document !== 'undefined' && document.hidden) return;
   const audio = ensureAudio();
-  if (audio && audio.paused) {
+  if (audio && (audio.paused || audio.muted)) {
     void tryStartPlayback();
   }
 }
@@ -177,6 +229,7 @@ export async function setBgmPlaying(play: boolean): Promise<boolean> {
 
   if (play) {
     pausedByUser = false;
+    audio.muted = false;
     audio.volume = BGM_VOLUME;
     return tryStartPlayback();
   }
@@ -185,16 +238,14 @@ export async function setBgmPlaying(play: boolean): Promise<boolean> {
   waitingForGesture = false;
   removeGestureListeners();
   audio.pause();
+  audio.muted = false;
   notify();
   return false;
 }
 
 export async function toggleBgm(): Promise<boolean> {
   const audio = ensureAudio();
-  const isCurrentlyPlaying = Boolean(
-    audio && !audio.paused && !audio.ended
-  );
-  return setBgmPlaying(!isCurrentlyPlaying);
+  return setBgmPlaying(!isAudible(audio));
 }
 
 export function initBgm(): () => void {
@@ -204,7 +255,14 @@ export function initBgm(): () => void {
   attachLifecycleListeners();
   void tryStartPlayback();
 
+  const retryAfterCurtain = window.setTimeout(() => {
+    if (!pausedByUser && !isAudible(audioEl)) {
+      void tryStartPlayback();
+    }
+  }, 750);
+
   return () => {
+    window.clearTimeout(retryAfterCurtain);
     activeMounts = Math.max(0, activeMounts - 1);
     if (activeMounts === 0) {
       removeGestureListeners();

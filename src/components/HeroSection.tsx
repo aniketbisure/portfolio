@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Github, Linkedin, Music, Search, Volume1, Volume2, VolumeX } from 'lucide-react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ContactButton } from './ContactButton';
 import { FadeIn } from './FadeIn';
 import { Magnet } from './Magnet';
@@ -13,6 +13,7 @@ import {
 import {
   BGM_TRACK_TITLE,
   getBgmState,
+  setBgmPlaying,
   subscribeBgmState,
   toggleBgm,
   type BgmState,
@@ -195,6 +196,30 @@ export function HeroSection({
               </button>
             </div>
           </div>
+
+          <AnimatePresence>
+            {bgmState.waitingForGesture &&
+              !bgmState.playing &&
+              !bgmState.pausedByUser && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18 }}
+                  className="flex justify-end mt-2 sm:mt-1.5 sm:absolute sm:right-6 md:right-10 sm:top-full z-30"
+                >
+                  <button
+                    type="button"
+                    data-bgm-control="true"
+                    onClick={() => void setBgmPlaying(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#121518]/90 backdrop-blur-md border border-[#BBCCD7]/40 text-[10px] font-mono uppercase tracking-[0.16em] text-[#D7E2EA] hover:border-[#BBCCD7] hover:text-white transition-colors cursor-pointer shadow-lg"
+                  >
+                    <Music className="w-3 h-3 text-[#BBCCD7]" />
+                    <span>Tap anywhere for sound · 20%</span>
+                  </button>
+                </motion.div>
+              )}
+          </AnimatePresence>
         </FadeIn>
 
         <div className="mt-4 sm:mt-5 md:mt-3 px-3 sm:px-4">
